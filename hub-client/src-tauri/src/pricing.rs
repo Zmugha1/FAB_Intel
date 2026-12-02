@@ -17,6 +17,8 @@ pub const FLOOR: f64 = 0.25;
 pub const APPROVAL_LINE: f64 = 0.35;
 
 pub const PART: &str = "ext.pricing";
+/// Kept with every quote this module prices. Change it when the rules change.
+pub const VERSION: &str = "FAB pricing 1, owner answers of 2026-11-23";
 pub const PAGE: &str = "ext.pricing.quote_check";
 
 /// Sales tax by where the order ships, not the billing address. Her rates.
@@ -224,6 +226,71 @@ pub fn run_check(ctx: &hub_app_lib::extension::ExtCtx, input: &Value) -> Result<
     Ok(result_json)
 }
 
+/// The fields the Hub's quote screen shows for FAB, passed back to `price_quote`.
+pub const QUOTE_FIELDS: &[hub_app_lib::extension::QuoteField] = &[
+    hub_app_lib::extension::QuoteField {
+        key: "destination",
+        label: "Ships to",
+        kind: "choice",
+        choices: &[
+            ("city_of_milwaukee", "City of Milwaukee (7.9%)"),
+            ("milwaukee_county", "Milwaukee County, outside the city (5.9%)"),
+            ("racine_county", "Racine County (5.5%)"),
+            ("elsewhere", "Elsewhere in Wisconsin (5%)"),
+            ("nonprofit", "Nonprofit with the exemption form (0%)"),
+        ],
+        help: "Sales tax follows where the order ships, not the billing address.",
+    },
+    hub_app_lib::extension::QuoteField { key: "inventoryConfirmed", label: "Inventory confirmed", kind: "yes_no", choices: &[], help: "No inventory holds the quote." },
+    hub_app_lib::extension::QuoteField { key: "artworkAttached", label: "Artwork attached", kind: "yes_no", choices: &[], help: "Vector art is needed for print and embroidery." },
+    hub_app_lib::extension::QuoteField {
+        key: "shipping",
+        label: "Shipping",
+        kind: "choice",
+        choices: &[("line", "On a line"), ("zero", "Zero"), ("bill after delivery", "Bill after delivery")],
+        help: "Missing shipping is an alert.",
+    },
+    hub_app_lib::extension::QuoteField { key: "setup", label: "Setup fee", kind: "choice", choices: &[("line", "On a line"), ("zero", "Zero")], help: "Missing setup fee is an alert." },
+    hub_app_lib::extension::QuoteField {
+        key: "exceptionAuthorized",
+        label: "Owner authorized a margin under 25% in advance",
+        kind: "yes_no",
+        choices: &[],
+        help: "Only when the owner said yes before the quote was built.",
+    },
+];
+
+/// The Hub's pricing hook. Takes the Hub quote (lines, discount, fields) and answers with the
+/// hold, the reasoning, the alerts, and sales tax as an extra.
+pub fn price_quote(quote: &Value) -> Result<Value, String> {
+    let fields = quote.get("fields").cloned().unwrap_or_else(|| json!({}));
+    let text = |key: &str| fields.get(key).and_then(|value| value.as_str()).unwrap_or("").to_owned();
+    let flag = |key: &str| fields.get(key).and_then(|value| value.as_bool()).unwrap_or(false);
+    let input = QuoteInput {
+        lines: serde_json::from_value(quote.get("lines").cloned().unwrap_or(Value::Null)).map_err(|error| format!("The quote lines could not be read. {error}"))?,
+        discount: quote.get("discount").and_then(|value| value.as_f64()).unwrap_or(0.0),
+        destination: text("destination"),
+        inventory_confirmed: flag("inventoryConfirmed"),
+        artwork_attached: flag("artworkAttached"),
+        shipping: text("shipping"),
+        setup: text("setup"),
+        exception_authorized: flag("exceptionAuthorized"),
+    };
+    let result = check(&input)?;
+    let place = DESTINATIONS.iter().find(|(id, _, _)| *id == input.destination).map(|(_, label, _)| *label).unwrap_or("");
+    Ok(json!({
+        "hold": result.suggestion == "hold",
+        "reasoning": result.reasoning,
+        "alerts": result.alerts,
+        "extras": [{ "label": format!("Sales tax, {place}"), "amount": result.tax }],
+        "followUpInvoice": result.follow_up_invoice,
+    }))
+}
+
+pub fn run_price(_ctx: &hub_app_lib::extension::ExtCtx, quote: &Value) -> Result<Value, String> {
+    price_quote(quote)
+}
+
 pub fn run_recent(ctx: &hub_app_lib::extension::ExtCtx, _input: &Value) -> Result<Value, String> {
     let mut statement = ctx
         .conn
@@ -327,6 +394,31 @@ mod tests {
         let mut input = quote(vec![line(1.0, 10.0, 100.0)]);
         input.shipping = "bill after delivery".to_owned();
         assert!(check(&input).unwrap().follow_up_invoice);
+    }
+
+    #[test]
+    fn the_hub_hook_holds_low_margin_and_adds_tax_as_an_extra() {
+        let quote = json!({
+            "lines": [{ "label": "SYNTHETIC tee", "kind": "product", "qty": 10.0, "unitCost": 8.0, "unitPrice": 10.0, "taxable": true }],
+            "discount": 0.0,
+            "fields": { "destination": "racine_county", "inventoryConfirmed": true, "artworkAttached": true, "shipping": "zero", "setup": "zero" }
+        });
+        let answer = price_quote(&quote).unwrap();
+        assert_eq!(answer["hold"], true);
+        assert_eq!(answer["extras"][0]["amount"], 5.5);
+        assert!(answer["extras"][0]["label"].as_str().unwrap().contains("Racine County"));
+        assert!(price_quote(&json!({ "lines": [], "fields": {} })).is_err());
+    }
+
+    #[test]
+    fn every_destination_is_a_quote_field_choice() {
+        let destination = QUOTE_FIELDS.iter().find(|field| field.key == "destination").unwrap();
+        for (id, _, rate) in DESTINATIONS {
+            let label = destination.choices.iter().find(|(value, _)| value == id).map(|(_, label)| *label).unwrap();
+            let shown = format!("{:.1}", rate * 100.0);
+            let shown = shown.strip_suffix(".0").unwrap_or(&shown);
+            assert!(label.contains(&format!("({shown}%)")), "{label}");
+        }
     }
 
     #[test]

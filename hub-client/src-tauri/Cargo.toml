@@ -1,7 +1,7 @@
 # Version source of truth: tauri.conf.json. Keep this, package.json and tauri.conf.json together.
 [package]
 name = "fab-intel"
-version = "0.2.0"
+version = "0.3.0"
 description = "FAB Intel on the Dr. Data Hub"
 edition = "2021"
 
