@@ -24,3 +24,12 @@ first person, client builds without Hub screens).
 Checks: 9 client Rust tests, tsc and vite build in hub-client, release build compiles. Root: 16 unit
 tests, tsc -b, lint and build clean. Root lint ignores hub-client.
 Pending: Zubia's test on Windows. The desktop branch (0.1.1) is the earlier app and is left as is.
+
+## 2026-12-02 hub-client 0.3.0, branch hub-quotes
+Pinned to Hub 0.18.0 (R32a Quotes). FAB's pricing rules now price every quote on the Hub's Quotes
+page through the pricing hook: quote fields for ship-to, inventory, artwork, shipping, setup and a
+pre-authorized exception; the hook holds or passes the quote with reasoning, alerts and sales tax.
+The signed scope adds the quotes part to 1.3 Quotes. Her setup rebuilt from the answers file:
+quotes on, 0 errors.
+Checks: 11 client Rust tests, tsc and vite build in hub-client.
+

@@ -1,7 +1,7 @@
 {
   "name": "fab-intel-hub",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "FAB Intel on the Dr. Data Hub. Version source of truth: src-tauri/tauri.conf.json.",
   "type": "module",
   "scripts": {

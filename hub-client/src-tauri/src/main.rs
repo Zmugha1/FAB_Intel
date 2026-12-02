@@ -4,7 +4,7 @@
 
 mod pricing;
 
-use hub_app_lib::extension::{ExtCommand, ExtMigration, Extension};
+use hub_app_lib::extension::{ExtCommand, ExtMigration, ExtPricing, Extension};
 
 fn extension() -> Extension {
     Extension {
@@ -16,6 +16,8 @@ fn extension() -> Extension {
             ExtCommand { name: "ext.pricing.destinations", part: pricing::PART, pages: &[pricing::PAGE], run: pricing::run_destinations },
         ],
         migrations: vec![ExtMigration { name: "001_quote_check", sql: pricing::MIGRATION }],
+        // The Hub's Quotes page prices every quote with these rules when it goes for approval.
+        pricing: Some(ExtPricing { part: pricing::PART, version: pricing::VERSION, fields: pricing::QUOTE_FIELDS, price: pricing::run_price }),
     }
 }
 

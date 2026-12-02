@@ -9,7 +9,7 @@ The Hub is the app. This folder is the client repo part of it (Build Rules 2.1 a
 | `hub.lock` | The Hub release this app is built on: repo, commit, version. |
 | `.hub/` | The Hub at that commit, checked out by the script. Not committed. |
 | `src-tauri/` | The FAB Intel binary. `main.rs` starts the Hub with FAB's extension. |
-| `src-tauri/src/pricing.rs` | The quote check: the owner's margin floor and approval line, holds, alerts, discount flag and sales tax by destination. Her numbers, nothing invented. |
+| `src-tauri/src/pricing.rs` | FAB's pricing rules: the owner's margin floor and approval line, holds, alerts, discount flag and sales tax by destination. Her numbers, nothing invented. They price every quote on the Hub's Quotes page through the pricing hook, and power the Quote check page. |
 | `src/` | `main.tsx` mounts the Hub screens with FAB's pages. `QuoteCheck.tsx` is the Quote check page. |
 | `pack/extensions.toml` | FAB's part and page, copied into the setup before it compiles. |
 | `scripts/fab-hub.ps1` | Builds the setup from the answers file and opens the app. |
@@ -35,7 +35,7 @@ cd hub-client
 powershell -ExecutionPolicy Bypass -File .\scripts\fab-hub.ps1 -Answers <path>\fab_intel_answers.toml -Scope <path>\fab_scope.toml -Fresh
 ```
 
-On first open, add the first person (the owner, admin role) and set the first password. Then open Your business, Quote check.
+On first open, add the first person (the owner, admin role) and set the first password. Then open Quotes: add a contact, build a quote, pick where it ships, send it for approval. FAB's rules hold it or pass it to the owner with the reasoning and the sales tax. Quote check is still there as a quick calculator.
 
 ## 4. Zones
 
