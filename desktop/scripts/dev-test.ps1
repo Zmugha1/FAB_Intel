@@ -167,45 +167,33 @@ if ($Fresh) {
     }
     Pass "Old database moved to $dataDir\fab-intel.db.bak-$stamp. Run with -Restore to bring it back."
   } else {
-    Pass "No database yet. The app opens at owner setup."
+    Pass "No database yet. The app opens at the role picker."
   }
 }
 
 # ---------- 6. Manual test list ----------
 Say "6. Manual tests (the app opens next; close it when done)"
 @"
-  Use made-up names and passwords only.
+  Testing mode: no passwords. "Switch role" goes back to the role picker.
 
-  A. First run and sign-in
-     1. Create the owner. A password under 10 characters is refused.
-     2. Sign out. Five wrong passwords lock the sign-in for 5 minutes.
+  A. Roles
+     1. Click Enter as Owner. Every page shows, including My FAB Intel and Integrations.
+     2. Switch role, Enter as Staff. Owner pages and costs are hidden.
 
-  B. Questions for you (Rules page)
-     3. Morning Brief shows two Setup gaps that start with "Answer:".
-     4. Rules page: Questions for you shows 2 not answered.
-     5. Type 5.5 and Save rate. Pill turns Answered. Rules table shows 5.5%.
-     6. Click "I do not charge sales tax". Quotes then add 0 tax.
-     7. Set the rate back to any number you like.
-     8. Pick "No" for staff seeing costs. Card says All answered.
-     9. Morning Brief: both "Answer:" gaps are gone.
-    10. Decision log lists each answer.
+  B. Demo data
+     3. As owner, Rules page: Load sample data.
+     4. Quotes: open a sample quote, check margin and tax. Staff drafts, owner approves.
+     5. Invoices and Projects: create one from an accepted quote.
+     6. Morning Brief and ROI update.
 
-  C. Tooltips
-    11. Hover each "?" on Rules, Quotes, Invoices, Projects, Contacts, Brief and ROI.
-    12. Tab to a "?" with the keyboard. The text opens. Escape closes it.
-    13. In a quote line table scrolled sideways, the text is not cut off.
+  C. My FAB Intel
+     7. Needs Documents\FAB_Intel_private\fab_intel_answers.toml on this computer.
+     8. Shows her words to use and avoid, her tasks, her rules and every answer.
+     9. Integrations: her systems, how each task is handled, and what is still to decide.
 
-  D. Costs hidden from staff
-    14. Load sample data. Add a staff user for F&B Merch only.
-    15. Sign in as staff. Quotes: no Unit cost column, no Margin card or column.
-    16. Staff drafts a quote with prices only, ticks the checklist, submits.
-    17. Sign in as owner. Quote waits for you. Click Check costs, enter costs,
-        Save costs, then Approve.
-    18. Owner picks "Yes" for staff seeing costs. Staff sees costs and margin again.
-
-  E. Clean up
-    19. Remove sample data. Only sample rows go.
-    20. Footer shows the version and build.
+  D. Clean up
+    10. Remove sample data. Only sample rows go.
+    11. Footer shows the version and build.
 "@ | Write-Host
 
 Say "Opening FAB Intel in dev mode"

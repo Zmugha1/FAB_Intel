@@ -180,6 +180,32 @@ pub fn sign_in(conn: &Connection, user_id: &str, password: &str, now: i64) -> Re
     user(conn, user_id)?.ok_or_else(|| "Wrong user or password.".into())
 }
 
+/// Testing mode: enter as the first active user with this role, no password. Creates
+/// "Owner" or "Staff" the first time. For building and testing only.
+pub fn enter_as(conn: &Connection, role: &str, now: i64) -> Result<User, String> {
+    if role != "owner" && role != "staff" {
+        return Err("Role must be owner or staff.".into());
+    }
+    let found = users(conn)?.into_iter().find(|u| u.active && u.role == role);
+    let id = match found {
+        Some(u) => u.id,
+        None => {
+            let name = if role == "owner" { "Owner" } else { "Staff" };
+            let id = slug(name);
+            let businesses = if role == "owner" { "FB,WH,WM" } else { "FB" };
+            conn.execute(
+                "INSERT OR IGNORE INTO users (id, name, role, businesses) VALUES (?1, ?2, ?3, ?4)",
+                params![id, name, role, businesses],
+            )
+            .map_err(|e| e.to_string())?;
+            id
+        }
+    };
+    conn.execute("UPDATE session SET user_id = ?1, last_seen = ?2 WHERE id = 1", params![id, now])
+        .map_err(|e| e.to_string())?;
+    user(conn, &id)?.ok_or_else(|| "That user was not saved.".into())
+}
+
 pub fn sign_out(conn: &Connection) -> Result<(), String> {
     conn.execute("UPDATE session SET user_id = NULL WHERE id = 1", [])
         .map(|_| ())
@@ -212,6 +238,18 @@ pub fn current(conn: &Connection, now: i64) -> Result<Option<User>, String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn testing_entry_needs_no_password_and_reuses_the_role() {
+        let conn = crate::db::open_memory().unwrap();
+        let owner = enter_as(&conn, "owner", 100).unwrap();
+        assert_eq!(owner.role, "owner");
+        assert_eq!(current(&conn, 101).unwrap().unwrap().id, owner.id);
+        let staff = enter_as(&conn, "staff", 102).unwrap();
+        assert_eq!(staff.businesses, vec!["FB".to_owned()]);
+        assert_eq!(enter_as(&conn, "owner", 103).unwrap().id, owner.id);
+        assert!(enter_as(&conn, "admin", 104).is_err());
+    }
+
     use super::*;
     use crate::db::open_memory;
 

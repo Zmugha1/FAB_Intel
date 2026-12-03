@@ -46,6 +46,24 @@ fn get(conn: &Connection, key: &str) -> Option<String> {
         .flatten()
 }
 
+/// A stored value by key, for settings outside the rules list (such as the answers file path).
+pub fn get_raw(conn: &Connection, key: &str) -> Result<Option<String>, String> {
+    Ok(get(conn, key))
+}
+
+/// Saves a value outside the rules list. Owner only.
+pub fn set_raw(conn: &Connection, owner: bool, key: &str, value: &str) -> Result<(), String> {
+    if !owner {
+        return Err("Only the owner can change this.".into());
+    }
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![key, value.trim()],
+    )
+    .map(|_| ())
+    .map_err(|e| e.to_string())
+}
+
 fn num(conn: &Connection, key: &str) -> Option<i64> {
     get(conn, key).and_then(|v| v.parse().ok())
 }

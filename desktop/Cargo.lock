@@ -826,18 +826,19 @@ dependencies = [
 
 [[package]]
 name = "fab-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "argon2",
  "password-hash",
  "rusqlite",
  "serde",
  "serde_json",
+ "toml 0.8.2",
 ]
 
 [[package]]
 name = "fab-intel"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "fab-core",
  "rusqlite",

@@ -12,6 +12,8 @@ import Projects from "./pages/Projects";
 import Roi from "./pages/Roi";
 import RulesPage from "./pages/Rules";
 import Phase2 from "./pages/Phase2";
+import MyFab from "./pages/MyFab";
+import Integrations from "./pages/Integrations";
 
 export type PageProps = { user: User; biz: string; go: (view: string) => void; changed: () => void };
 
@@ -50,6 +52,8 @@ export default function App() {
   else if (view === "invoices") page = <Invoices {...props} />;
   else if (view === "projects") page = <Projects {...props} />;
   else if (view === "roi") page = <Roi {...props} />;
+  else if (view === "mine") page = <MyFab />;
+  else if (view === "integrations") page = <Integrations />;
   else page = <RulesPage {...props} status={status} />;
 
   const signOut = () => call("sign_out").then(load);
@@ -98,7 +102,7 @@ export default function App() {
           </div>
           <div className="ctl">
             <span>Signed in as <b>{user.name}</b> ({user.role === "owner" ? "owner" : "staff"})</span>
-            <button className="btn ghost" onClick={signOut}>Sign out</button>
+            <button className="btn ghost" onClick={signOut}>Switch role</button>
           </div>
         </header>
         <main className="pane">{page}</main>

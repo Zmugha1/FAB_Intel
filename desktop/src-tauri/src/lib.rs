@@ -1,7 +1,7 @@
 //! FAB Intel desktop shell. Each command opens the one database, checks who is signed in,
 //! and passes the call to fab-core. No business rule lives here.
 
-use fab_core::{auth, brief, db, records, roi, sample, settings};
+use fab_core::{answers, auth, brief, db, records, roi, sample, settings};
 use rusqlite::Connection;
 use serde_json::{json, Value};
 use std::sync::Mutex;
@@ -63,6 +63,31 @@ fn sign_in(state: State<AppState>, user_id: String, password: String) -> Out {
     let user = auth::sign_in(&conn, &user_id, &password, now())?;
     db::log(&conn, now(), &user.id, "signed in", "user", None, "")?;
     to_json(user)
+}
+
+/// Testing mode: enter as owner or staff with no password.
+#[tauri::command]
+fn enter_as(state: State<AppState>, role: String) -> Out {
+    let conn = state.conn.lock().map_err(|_| "The database is busy.".to_string())?;
+    let user = auth::enter_as(&conn, &role, now())?;
+    db::log(&conn, now(), &user.id, "entered in testing mode", "user", None, &user.role)?;
+    to_json(user)
+}
+
+/// My FAB Intel and Integrations: the owner's answers file.
+#[tauri::command]
+fn my_answers(state: State<AppState>) -> Out {
+    signed_in(&state, |conn, user| {
+        if !user.is_owner() {
+            return Err("This page is for the owner.".to_string());
+        }
+        answers::read(conn)
+    })
+}
+
+#[tauri::command]
+fn answers_path_set(state: State<AppState>, path: String) -> Out {
+    signed_in(&state, |conn, user| settings::set_raw(conn, user.is_owner(), answers::SETTING, &path))
 }
 
 #[tauri::command]
@@ -237,6 +262,9 @@ pub fn run() {
             setup_owner,
             sign_in,
             sign_out,
+            enter_as,
+            my_answers,
+            answers_path_set,
             users_list,
             user_add,
             user_set_active,
