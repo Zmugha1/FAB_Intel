@@ -29,3 +29,12 @@ Tooltips ("?") on rules, quote fields, invoice, project, contact, brief and ROI 
 Added desktop/scripts/dev-test.ps1 for Windows dev testing. Its check stage was run under PowerShell 7 on Linux.
 Checks: 34 core tests, 8 screen tests, tsc, build, shell compile. Owner and staff views checked on screen.
 Not run: the script's Windows-only steps (tools, WebView2, installers).
+
+## 2026-12-03 desktop 0.1.2, branch desktop-demo
+Demo build for the owner, on the Nov 24 desktop screens. Testing mode: no passwords, a role
+picker (Owner, Staff), and Switch role in the top bar. New owner pages: My FAB Intel (her answers
+in her words, her terms to use and avoid, her tasks and rules, read from
+Documents\FAB_Intel_private\fab_intel_answers.toml, never from the repo) and Integrations (her
+systems, how each task is handled, what is still to decide). Systems moved off Rules.
+Checks: 36 core tests, 10 screen tests, tsc, vite build, app compiles.
+Before go-live: put passwords back (testing entry removed).

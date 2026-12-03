@@ -9,6 +9,8 @@ export const MODULES: Module[] = [
   { key: "projects", num: "1.5", label: "Projects and artwork", phase: 1, what: "Proofs and revisions. Art is linked, not copied." },
   { key: "roi", num: "1.7", label: "ROI", phase: 1, owner: true, what: "Measured against your starting numbers." },
   { key: "rules", num: "1.1", label: "Rules and users", phase: 1, what: "Sign-in, roles, approvals and the decision log." },
+  { key: "mine", num: "", label: "My FAB Intel", phase: 1, owner: true, what: "Your answers in your own words. They shape every draft." },
+  { key: "integrations", num: "", label: "Integrations", phase: 1, owner: true, what: "Connections, how each task is handled, and what is still to decide." },
   { key: "pos", num: "2.1", label: "POs and vendors", phase: 2, what: "An accepted quote becomes a draft vendor PO. A person sends it." },
   { key: "campaigns", num: "2.2", label: "Campaigns", phase: 2, what: "Segments from clean contacts, drafts in your voice, unsubscribes honored." },
   { key: "loyalty", num: "2.3", label: "Loyalty QR", phase: 2, what: "Bar QR sign-ups, bartender confirms purchases, contacts tagged by bar." },

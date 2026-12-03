@@ -2,7 +2,6 @@ import { useState } from "react";
 import { PageProps } from "../App";
 import { LogRow, Rules, Status, User, call } from "../ipc";
 import { BUSINESSES, bizName, money, pct, today } from "../format";
-import { SYSTEMS } from "../modules";
 import { useLoad } from "./useLoad";
 import { Tip } from "../Tip";
 
@@ -98,19 +97,6 @@ export default function RulesPage({ user, changed, status }: PageProps & { statu
       </div>
 
       {owner && <Users me={user} run={run} />}
-
-      <div className="card">
-        <h2>Your systems<Tip text="Planned means the connection is in your agreement but not built yet. Until then you enter or import these records by hand. Nothing is sent to these systems." /></h2>
-        <p className="muted">Each connection is Planned until it is built and tested with your accounts.</p>
-        <table className="tbl">
-          <thead><tr><th>System</th><th>What it does for you</th><th>When</th><th>Status</th></tr></thead>
-          <tbody>
-            {SYSTEMS.map((s) => (
-              <tr key={s.name}><td>{s.name}</td><td>{s.use}</td><td>{s.phase}</td><td><span className="pill mute">Planned</span></td></tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
 
       {owner && (
         <div className="card">
