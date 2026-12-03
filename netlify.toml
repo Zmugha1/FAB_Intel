@@ -2,6 +2,9 @@
   command = "npm run build"
   publish = "dist"
   functions = "netlify/functions"
+  # Skip the web build when a push only touches the desktop app (hub-client) or docs.
+  # Exit 0 means nothing the web app uses changed, so Netlify spends no build minutes.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)hub-client' ':(exclude)docs'"
 
 [functions]
   node_bundler = "esbuild"
