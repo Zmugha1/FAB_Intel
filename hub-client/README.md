@@ -29,13 +29,13 @@ That fills Sheets A, B and C from the file, compiles, and validates. Answers mar
 ```
 cd C:\Users\zumah\Documents\FAB_Intel
 git fetch origin
-git switch hub-client
-git pull --ff-only origin hub-client
+git switch step-hub-0.19-client-shell
+git pull --ff-only origin step-hub-0.19-client-shell
 cd hub-client
 powershell -ExecutionPolicy Bypass -File .\scripts\fab-hub.ps1 -Answers <path>\fab_intel_answers.toml -Scope <path>\fab_scope.toml -Fresh
 ```
 
-On first open, add the first person (the owner, admin role) and set the first password. Then open Quotes: add a contact, build a quote, pick where it ships, send it for approval. FAB's rules hold it or pass it to the owner with the reasoning and the sales tax. Quote check is still there as a quick calculator.
+The dev app opens in testing mode: choose Owner or Staff on the sign-in screen, no passwords. The installer never sets testing mode; passwords come back before go-live. Then open Quotes: add a contact, build a quote, pick where it ships, send it for approval. FAB's rules hold it or pass it to the owner with the reasoning and the sales tax. Quote check is still there as a quick calculator.
 
 ## 4. Zones
 
