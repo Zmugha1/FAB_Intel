@@ -1,4 +1,4 @@
 # The Hub release this client app is built on (Build Rules 2.1). Change only to move to a new release.
 repo = "https://github.com/Zmugha1/MVP_Hub.git"
-commit = "93fa965e01f0efed0d15c77fa2a8e47c659f89d7"
-version = "0.22.0"
+commit = "8f22b0657b7795ee661714683bf71f60b5be4165"
+version = "0.25.0"
