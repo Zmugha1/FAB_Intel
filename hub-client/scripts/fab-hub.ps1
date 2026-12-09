@@ -12,6 +12,9 @@
 #   -Fresh    Delete the setup and the dev app data first, then build both again.
 #   -Build    Build the installer instead of opening the dev app.
 #   -NoRun    Build the setup only.
+#
+# The dev app opens in testing mode: choose Owner or Staff, no passwords. The installer never
+# sets it. Passwords come back before go-live.
 param(
     [string]$Answers = "",
     [string]$Scope = "",
@@ -130,5 +133,7 @@ if ($Build) {
 
 Step "6. FAB Intel (dev)"
 Write-Host "The first build takes several minutes."
+Write-Host "Testing mode: choose Owner or Staff. No passwords." -ForegroundColor Yellow
+$env:HUB_TEST_ENTRY = "1"
 npx tauri dev
 exit $LASTEXITCODE
