@@ -1,0 +1,39 @@
+# FAB Intel roles. Copied into the setup after the promo template, so it replaces the template's
+# roles.toml. Same roles as the template; staff also use FAB's own pages (extensions.toml).
+# Three faces (DD-ADR-077). Dr. Data builds the setup; the owner and staff see only their work.
+[[role]]
+name = "builder"
+seats = 1
+modules = ["brief", "roi", "wiki", "keys", "sources", "activity", "users"]
+permissions = ["view", "approve", "configure", "train_models", "admin"]
+ramp_weeks = 1
+face = "builder"
+
+[[role.onboarding_task]]
+name = "Load the setup and run the checks"
+minutes = 30
+
+[[role]]
+name = "owner"
+seats = 1
+modules = ["brief", "roi", "wiki", "activity", "users"]
+permissions = ["view", "approve", "configure", "admin"]
+ramp_weeks = 4
+face = "client"
+
+[[role.onboarding_task]]
+name = "Read and sign the AI policy"
+minutes = 30
+
+[[role]]
+name = "staff"
+seats = 1
+modules = ["brief", "wiki"]
+permissions = ["view"]
+ramp_weeks = "PROPOSED"
+face = "client"
+pages = ["customers", "quotes", "invoices", "desk", "documents", "wiki", "ext.pricing.quote_check", "ext.products.board", "ext.decoration.board", "ext.presentations.board", "ext.orders.board", "ext.production.board"]
+
+[[role.onboarding_task]]
+name = "Draft one quote and send it for approval"
+minutes = 30

@@ -12,3 +12,63 @@ id = "ext.pricing.quote_check"
 label = "Quote check"
 part = "ext.pricing"
 purpose = "Gross profit margin, holds, alerts and sales tax on one quote before it goes to the owner."
+
+[[part]]
+id = "ext.products"
+label = "Products"
+# Price breaks, minimums, sizes, colors and collections behind every quote (L2.1, L2.2).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.products.board"
+label = "Products"
+part = "ext.products"
+purpose = "Products with the supplier's price breaks, the minimum, sizes with upcharges, colors, and collections sold at one price. Supplier, item number and cost stay internal."
+
+[[part]]
+id = "ext.decoration"
+label = "Decoration"
+# The decorator's price list behind every decorated quote: run charges and every fee (L2.1, L2.2).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.decoration.board"
+label = "Decoration"
+part = "ext.decoration"
+purpose = "Decorators and their price lists: run charges by quantity and colors or stitches, setup, digitizing, color change, less than minimum, artwork and rush, each its own line."
+
+[[part]]
+id = "ext.presentations"
+label = "Presentations"
+# Ideas shown to a customer before a quote (L2.1).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.presentations.board"
+label = "Presentations"
+part = "ext.presentations"
+purpose = "Products picked for one customer with the price chosen for them, printed without supplier, item number or cost. Not a quote."
+
+[[part]]
+id = "ext.orders"
+label = "Purchase orders"
+# Sending the work to suppliers and decorators once an invoice is made (L2.1, L2.2).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.orders.board"
+label = "Purchase orders"
+part = "ext.orders"
+purpose = "One purchase order per vendor from an invoice, numbered after it, at cost, with its status from draft to received. A vendor never sees the customer's price."
+
+[[part]]
+id = "ext.production"
+label = "Production"
+# Every invoiced job from proof to delivery, and what it really cost (L2.1, L2.2).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.production.board"
+label = "Production"
+part = "ext.production"
+purpose = "Every invoiced job on a board in the owner's own steps, late jobs marked, receiving with good, short and damaged, delivery receipts without prices, and job cost at close."

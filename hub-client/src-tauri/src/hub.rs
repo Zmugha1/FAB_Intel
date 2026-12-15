@@ -1,0 +1,101 @@
+//! What FAB reads from the Hub's own records, through the client context (contract 5c, 5e).
+//! A trait so tests can stand in a fake Hub.
+
+pub use hub_app_lib::extension::{ExtBusiness, ExtContact, ExtInvoice, ExtLine};
+
+pub trait HubReads {
+    fn contact(&self, id: i64) -> Result<ExtContact, String>;
+    fn business(&self, id: Option<i64>) -> Result<Option<ExtBusiness>, String>;
+    fn invoice(&self, id: i64) -> Result<ExtInvoice, String>;
+    fn invoice_ids(&self) -> Result<Vec<i64>, String>;
+    fn decision(&self, key: &str) -> Result<Option<String>, String>;
+}
+
+impl HubReads for hub_app_lib::extension::ExtCtx<'_> {
+    fn contact(&self, id: i64) -> Result<ExtContact, String> {
+        hub_app_lib::extension::ExtCtx::contact(self, id)
+    }
+    fn business(&self, id: Option<i64>) -> Result<Option<ExtBusiness>, String> {
+        hub_app_lib::extension::ExtCtx::business(self, id)
+    }
+    fn invoice(&self, id: i64) -> Result<ExtInvoice, String> {
+        hub_app_lib::extension::ExtCtx::invoice(self, id)
+    }
+    fn invoice_ids(&self) -> Result<Vec<i64>, String> {
+        hub_app_lib::extension::ExtCtx::invoice_ids(self)
+    }
+    fn decision(&self, key: &str) -> Result<Option<String>, String> {
+        hub_app_lib::extension::ExtCtx::decision(self, key)
+    }
+}
+
+#[cfg(test)]
+pub mod fake {
+    use super::*;
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+
+    /// A stand-in Hub for tests: one synthetic customer, an optional business, invoices and answers.
+    #[derive(Default)]
+    pub struct FakeHub {
+        pub invoices: Vec<ExtInvoice>,
+        pub answers: RefCell<HashMap<String, String>>,
+    }
+
+    pub fn contact(name: &str) -> ExtContact {
+        ExtContact {
+            name: name.to_owned(),
+            company: "SYNTHETIC Tap".to_owned(),
+            email: String::new(),
+            phone: String::new(),
+            address: String::new(),
+            city: "Springfield".to_owned(),
+            state: "WI".to_owned(),
+            zip: String::new(),
+            customer_number: Some("C-0001".to_owned()),
+        }
+    }
+
+    pub fn line(label: &str, qty: f64, cost: f64, price: f64) -> ExtLine {
+        ExtLine { label: label.to_owned(), kind: "product".to_owned(), qty, unit_cost: cost, unit_price: price, taxable: true }
+    }
+
+    pub fn invoice(id: i64, number: &str, lines: Vec<ExtLine>) -> ExtInvoice {
+        let total = lines.iter().map(|l| l.qty * l.unit_price).sum();
+        let cost = lines.iter().map(|l| l.qty * l.unit_cost).sum();
+        ExtInvoice {
+            id,
+            number: number.to_owned(),
+            quote_number: Some("Q-0001".to_owned()),
+            parent_number: None,
+            title: "SYNTHETIC opening".to_owned(),
+            status: "open".to_owned(),
+            contact_id: 1,
+            business_id: None,
+            lines,
+            total,
+            cost,
+            paid: 0.0,
+            balance: total,
+            follow_ups: vec![],
+        }
+    }
+
+    impl HubReads for FakeHub {
+        fn contact(&self, id: i64) -> Result<ExtContact, String> {
+            if id == 1 { Ok(contact("SYNTHETIC Buyer")) } else { Err("That customer is not in the list.".to_owned()) }
+        }
+        fn business(&self, id: Option<i64>) -> Result<Option<ExtBusiness>, String> {
+            Ok(id.filter(|id| *id == 1).map(|_| ExtBusiness { name: "SYNTHETIC Merch".to_owned(), logo_mime: String::new(), logo: vec![] }))
+        }
+        fn invoice(&self, id: i64) -> Result<ExtInvoice, String> {
+            self.invoices.iter().find(|invoice| invoice.id == id).cloned().ok_or_else(|| "That invoice is not in the list.".to_owned())
+        }
+        fn invoice_ids(&self) -> Result<Vec<i64>, String> {
+            Ok(self.invoices.iter().map(|invoice| invoice.id).collect())
+        }
+        fn decision(&self, key: &str) -> Result<Option<String>, String> {
+            Ok(self.answers.borrow().get(key).cloned())
+        }
+    }
+}

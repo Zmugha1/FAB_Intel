@@ -2,20 +2,76 @@
 // client's own name, screens and quote check through the extension contract.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod cmd;
+mod decoration;
+mod hub;
+mod presentations;
+mod money;
+mod orders;
 mod pricing;
+mod production;
+mod products;
 
 use hub_app_lib::extension::{ExtCommand, ExtMigration, ExtPricing, Extension};
+
+/// Every FAB table change, in order. Never edit one that has shipped; add a new one.
+pub fn migrations() -> Vec<ExtMigration> {
+    vec![
+        ExtMigration { name: "001_quote_check", sql: pricing::MIGRATION },
+        ExtMigration { name: "002_products", sql: products::MIGRATION },
+        ExtMigration { name: "003_decoration", sql: decoration::MIGRATION },
+        ExtMigration { name: "004_presentations", sql: presentations::MIGRATION },
+        ExtMigration { name: "005_purchase_orders", sql: orders::MIGRATION },
+        ExtMigration { name: "006_production", sql: production::MIGRATION },
+    ]
+}
+
+macro_rules! cmd {
+    ($name:expr, $module:ident, $run:ident) => {
+        ExtCommand { name: $name, part: $module::PART, pages: &[$module::PAGE], run: $module::$run }
+    };
+    ($name:expr, $module:ident, $run:ident, $($page:expr),+) => {
+        ExtCommand { name: $name, part: $module::PART, pages: &[$module::PAGE, $($page),+], run: $module::$run }
+    };
+}
 
 fn extension() -> Extension {
     Extension {
         provider: "fab_intel",
-        parts: &[pricing::PART],
+        parts: &[pricing::PART, products::PART, decoration::PART, presentations::PART, orders::PART, production::PART],
         commands: vec![
             ExtCommand { name: "ext.pricing.check", part: pricing::PART, pages: &[pricing::PAGE], run: pricing::run_check },
             ExtCommand { name: "ext.pricing.recent", part: pricing::PART, pages: &[pricing::PAGE], run: pricing::run_recent },
             ExtCommand { name: "ext.pricing.destinations", part: pricing::PART, pages: &[pricing::PAGE], run: pricing::run_destinations },
+            cmd!("ext.products.board", products, run_board),
+            cmd!("ext.products.get", products, run_get),
+            cmd!("ext.products.save", products, run_save),
+            cmd!("ext.products.lines", products, run_lines),
+            cmd!("ext.products.collection_save", products, run_collection_save),
+            cmd!("ext.products.collection_lines", products, run_collection_lines),
+            cmd!("ext.decoration.board", decoration, run_board, products::PAGE),
+            cmd!("ext.decoration.save", decoration, run_save, products::PAGE),
+            cmd!("ext.decoration.lines", decoration, run_lines, products::PAGE),
+            cmd!("ext.presentations.board", presentations, run_board),
+            cmd!("ext.presentations.get", presentations, run_get),
+            cmd!("ext.presentations.save", presentations, run_save),
+            cmd!("ext.presentations.copy", presentations, run_copy),
+            cmd!("ext.orders.board", orders, run_board),
+            cmd!("ext.orders.invoice", orders, run_invoice),
+            cmd!("ext.orders.make", orders, run_make),
+            cmd!("ext.orders.get", orders, run_get),
+            cmd!("ext.orders.mark", orders, run_mark),
+            cmd!("ext.production.board", production, run_board),
+            cmd!("ext.production.get", production, run_get),
+            cmd!("ext.production.move", production, run_move),
+            cmd!("ext.production.in_hands", production, run_in_hands),
+            cmd!("ext.production.receive", production, run_receive),
+            cmd!("ext.production.deliver", production, run_deliver),
+            cmd!("ext.production.delivery_copy", production, run_delivery_copy),
+            cmd!("ext.production.cost_add", production, run_cost_add),
+            cmd!("ext.production.close", production, run_close),
         ],
-        migrations: vec![ExtMigration { name: "001_quote_check", sql: pricing::MIGRATION }],
+        migrations: migrations(),
         // The Hub's Quotes page prices every quote with these rules when it goes for approval.
         pricing: Some(ExtPricing { part: pricing::PART, version: pricing::VERSION, fields: pricing::QUOTE_FIELDS, price: pricing::run_price }),
     }
