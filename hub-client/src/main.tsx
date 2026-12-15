@@ -21,4 +21,18 @@ mountHub({
     { page: "ext.products.board", label: "Add from products", component: AddFromProducts },
     { page: "ext.decoration.board", label: "Add decoration", component: AddDecoration },
   ],
+  // The menu in the order of the agreement's Schedule A and the owner's own order of work
+  // (STZ 7.1): customer, presentation, quote, invoice, purchase orders, production.
+  // The Hub still hides any page whose part is off or that the role may not open.
+  menu: [
+    { label: "", items: ["home"] },
+    {
+      label: "Orders",
+      items: ["customers", "ext.presentations.board", "quotes", "invoices", "ext.orders.board", "ext.production.board"],
+    },
+    { label: "Price lists", items: ["ext.products.board", "ext.decoration.board", "ext.pricing.quote_check"] },
+    { label: "Results", items: ["dashboard", "roi"] },
+    { label: "Ask and approve", items: ["review", "agents", "desk", "search", "wiki"] },
+    { label: "Set up", items: ["answers", "documents"] },
+  ],
 });
