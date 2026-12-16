@@ -79,7 +79,6 @@ mountHub({
       accent2: "#E8772E",
       eyebrow: "#B8561A",
     },
-    logo: "/drdata-logo.png",
     menuOnly: true,
     start: "ext.brief.board",
     policySignedAtInstall: true,
