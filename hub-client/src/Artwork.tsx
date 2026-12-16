@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, CopyOverlay, TextArea, TextInput, extCall, type DocBusiness, type DocParty } from "../.hub/crates/hub-app/src/kit";
+import { Button, CopyOverlay, LetterheadImage, TextArea, TextInput, extCall, letterheadUrl, type DocBusiness, type DocParty } from "../.hub/crates/hub-app/src/kit";
 import { localDay } from "./Production";
 
 // Artwork acceptance (the owner's Artwork Acceptance Form). Add the final artwork to a job, print
@@ -27,13 +27,17 @@ export function ArtworkFormView({ form }: { form: ArtworkForm }) {
   const contact = [form.business?.address?.replace(/\n/g, ", "), form.business?.phone].filter(Boolean).join("  ");
   return (
     <article className="flex flex-col gap-6 bg-white p-10 text-ink" aria-label="Artwork acceptance form">
-      <header className="flex items-center gap-4 border-b border-navy pb-4">
-        {logo && <img src={logo} alt="" className="max-h-16 max-w-48" />}
-        <div>
-          <p className="text-xl font-semibold">{form.business?.name}</p>
-          {contact && <p className="text-sm">{contact}</p>}
-        </div>
-      </header>
+      {letterheadUrl(form.business) ? (
+        <LetterheadImage business={form.business} />
+      ) : (
+        <header className="flex items-center gap-4 border-b border-navy pb-4">
+          {logo && <img src={logo} alt="" className="max-h-16 max-w-48" />}
+          <div>
+            <p className="text-xl font-semibold">{form.business?.name}</p>
+            {contact && <p className="text-sm">{contact}</p>}
+          </div>
+        </header>
+      )}
       <h1 className="text-center text-lg font-semibold tracking-wide">ARTWORK ACCEPTANCE FORM</h1>
       <p className="text-sm text-slate">
         {form.invoiceNumber}, {form.artwork.title}
@@ -60,6 +64,9 @@ export function ArtworkSection({ invoiceId }: { invoiceId: number }) {
   const [file, setFile] = useState<File | null>(null);
   const [accept, setAccept] = useState<Record<number, { by: string; on: string }>>({});
   const [text, setText] = useState<string | null>(null);
+  const [concept, setConcept] = useState({ title: "", prompt: "", transparent: false });
+  const [making, setMaking] = useState(false);
+  const [sent, setSent] = useState("");
   const [error, setError] = useState("");
   const fail = (reason: unknown) => setError(String(reason));
   const done = (next: ArtworkList) => {
@@ -118,6 +125,35 @@ export function ArtworkSection({ invoiceId }: { invoiceId: number }) {
         <Button variant="secondary" onClick={() => setText(text === null ? (list?.standardText ?? "") : null)}>
           {text === null ? "Edit my standard text" : "Cancel"}
         </Button>
+      </div>
+      <div className="flex flex-col gap-2 rounded border border-slate/30 bg-white p-3">
+        <p className="font-semibold">Make a concept with your OpenAI account</p>
+        <p className="text-sm text-slate">Only what you write here is sent, with names hidden. No file or logo leaves this computer. The picture is added above as artwork to accept.</p>
+        <TextInput label="Concept name" value={concept.title} onChange={(event) => setConcept({ ...concept, title: event.target.value })} />
+        <TextArea label="Describe the art: style, colors, words, where it goes" rows={3} value={concept.prompt} onChange={(event) => setConcept({ ...concept, prompt: event.target.value })} />
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={concept.transparent} onChange={(event) => setConcept({ ...concept, transparent: event.target.checked })} />
+          Clear background, for print on a garment
+        </label>
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={() => {
+              setMaking(true);
+              extCall<ArtworkList & { sent?: string }>("ext.production.artwork_concept", { id: invoiceId, ...concept })
+                .then((next) => {
+                  done(next);
+                  setSent(next.sent ?? "");
+                  setConcept({ title: "", prompt: "", transparent: false });
+                })
+                .catch(fail)
+                .finally(() => setMaking(false));
+            }}
+          >
+            Make the concept
+          </Button>
+          {making && <span className="text-sm text-slate">Making the picture...</span>}
+        </div>
+        {sent && <p className="text-sm text-slate">Sent to OpenAI: {sent}</p>}
       </div>
       {text !== null && (
         <div className="flex flex-col gap-2">

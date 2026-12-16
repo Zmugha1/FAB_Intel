@@ -61,6 +61,12 @@ label = "Purchase orders"
 part = "ext.orders"
 purpose = "One purchase order per vendor from an invoice, numbered after it, at cost, with its status from draft to received. A vendor never sees the customer's price."
 
+[[page]]
+id = "ext.orders.vendors"
+label = "Vendors"
+part = "ext.orders"
+purpose = "Your vendor directory in your own columns: contact, website, products, decoration type, US warehouse, ASI number, and the terms each purchase order starts from."
+
 [[part]]
 id = "ext.production"
 label = "Production"
@@ -78,6 +84,12 @@ id = "ext.production.tracker"
 label = "Job Cost Tracker"
 part = "ext.production"
 purpose = "Every job in your own job cost columns with net profit and margin. Import your workbook once; export it back with your formulas. Commission shows to the owner only."
+
+[[page]]
+id = "ext.production.shipping"
+label = "UPS Shipping"
+part = "ext.production"
+purpose = "Your UPS invoices, one line per tracking number, each charge on its job and counted as that job's Shipping Cost."
 
 [[part]]
 id = "ext.brief"
@@ -101,4 +113,16 @@ triggers = ["L2.1", "L2.2"]
 id = "ext.import.board"
 label = "Import"
 part = "ext.import"
-purpose = "Your OpenAI key and model, and reading an old quote or a vendor's purchase order into a draft quote or your vendors. Names, emails, phones and addresses are hidden before anything leaves this computer."
+purpose = "The models FAB Intel uses and where each task runs. Private work, such as photos of your notes and receipts, stays on this computer with the local model. Old quotes, vendor orders and art use your OpenAI account, with names, emails, phones and addresses hidden first."
+
+[[part]]
+id = "ext.spend"
+label = "Expenses and payments owed"
+# Agreement payments module: business receipts read on this computer, what she paid personally until she is paid back, and one-time payments owed (L2.1, L2.2).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.spend.board"
+label = "Expenses and Payments Owed"
+part = "ext.spend"
+purpose = "Your business receipts with the photo read on this computer, what you paid personally until the business pays you back, and one-time payments owed with due dates."

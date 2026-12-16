@@ -9,12 +9,27 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::cmd::{arg, opt, Ctx};
-use hub_app_lib::extension::{OutsideAsk, PiiKind, OPENAI_DEFAULT_MODEL};
+use hub_app_lib::extension::{OutsideAsk, PiiKind, OPENAI_DEFAULT_MODEL, OPENAI_IMAGE_DEFAULT_MODEL};
 
 pub const PART: &str = "ext.import";
 pub const PAGE: &str = "ext.import.board";
 const SECRET: &str = "openai";
 const MODEL_KEY: &str = "openai.model";
+const IMAGE_MODEL_KEY: &str = "openai.image_model";
+const LOCAL_MODEL_KEY: &str = "local.model";
+const VISION_MODEL_KEY: &str = "local.vision_model";
+/// A local vision model that reads handwriting and receipts. The owner may set another she has
+/// pulled into Ollama.
+pub const DEFAULT_VISION_MODEL: &str = "llama3.2-vision:11b";
+pub const DEFAULT_LOCAL_MODEL: &str = "llama3.1:8b";
+const MAX_PICTURE: usize = 15 * 1024 * 1024;
+
+const NOTES_INSTRUCTIONS: &str = "You read a photo of handwritten notes for a promotional products quote. Return one JSON object with these keys: \
+title (short name of the job), customerName, customerCompany, customerEmail, number (empty), issued (empty), \
+lines (array of {label, description, qty, unitPrice, optional}), taxLabel (empty), subtotal, tax, total. \
+label is the item, such as Unisex tee or Trucker hat. description keeps colors, sizes, imprint and placement as written. \
+qty and unitPrice are numbers; use 0 when a price is not written. optional is false. Never invent a value: \
+write what is on the page and leave the rest empty.";
 const MAX_FILE: usize = 10 * 1024 * 1024;
 
 const QUOTE_INSTRUCTIONS: &str = "You read one customer quote from a promotional products business. Return one JSON object with these keys: \
@@ -76,23 +91,81 @@ fn err(error: rusqlite::Error) -> String {
     error.to_string()
 }
 
-pub fn model(conn: &Connection) -> Result<String, String> {
-    let saved: Option<String> = conn.query_row("SELECT value FROM ext_fab_setting WHERE key = ?1", params![MODEL_KEY], |row| row.get(0)).optional().map_err(err)?;
-    Ok(saved.filter(|value| !value.trim().is_empty()).unwrap_or_else(|| OPENAI_DEFAULT_MODEL.to_owned()))
+fn setting(conn: &Connection, key: &str, default: &str) -> Result<String, String> {
+    let saved: Option<String> = conn.query_row("SELECT value FROM ext_fab_setting WHERE key = ?1", params![key], |row| row.get(0)).optional().map_err(err)?;
+    Ok(saved.filter(|value| !value.trim().is_empty()).unwrap_or_else(|| default.to_owned()))
 }
 
-pub fn save_model(conn: &Connection, value: &str, who: &str, now: i64) -> Result<(), String> {
+pub fn model(conn: &Connection) -> Result<String, String> {
+    setting(conn, MODEL_KEY, OPENAI_DEFAULT_MODEL)
+}
+
+pub fn image_model(conn: &Connection) -> Result<String, String> {
+    setting(conn, IMAGE_MODEL_KEY, OPENAI_IMAGE_DEFAULT_MODEL)
+}
+
+pub fn local_model(conn: &Connection) -> Result<String, String> {
+    setting(conn, LOCAL_MODEL_KEY, DEFAULT_LOCAL_MODEL)
+}
+
+pub fn vision_model(conn: &Connection) -> Result<String, String> {
+    setting(conn, VISION_MODEL_KEY, DEFAULT_VISION_MODEL)
+}
+
+/// Saves one model name: `openai`, `image`, `local` or `vision`.
+pub fn save_model_named(conn: &Connection, which: &str, value: &str, who: &str, now: i64) -> Result<(), String> {
+    let key = match which {
+        "openai" => MODEL_KEY,
+        "image" => IMAGE_MODEL_KEY,
+        "local" => LOCAL_MODEL_KEY,
+        "vision" => VISION_MODEL_KEY,
+        _ => return Err("Pick which model to set.".to_owned()),
+    };
     let value = value.trim();
     if value.is_empty() || value.len() > 64 || !value.chars().all(|c| c.is_ascii_alphanumeric() || "-._:".contains(c)) {
-        return Err("Give the model name as OpenAI writes it, such as gpt-6-luna.".to_owned());
+        return Err("Give the model name exactly as OpenAI or Ollama writes it, such as gpt-6-luna or llama3.1:8b.".to_owned());
     }
     conn.execute(
         "INSERT INTO ext_fab_setting (key, value, updated_by, updated_at) VALUES (?1, ?2, ?3, ?4) \
          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at",
-        params![MODEL_KEY, value, who, now],
+        params![key, value, who, now],
     )
     .map_err(err)?;
     Ok(())
+}
+
+pub fn save_model(conn: &Connection, value: &str, who: &str, now: i64) -> Result<(), String> {
+    save_model_named(conn, "openai", value, who, now)
+}
+
+pub fn picture_mime(bytes: &[u8]) -> Result<&'static str, String> {
+    if bytes.len() > MAX_PICTURE {
+        return Err("That picture is larger than 15 MB.".to_owned());
+    }
+    if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
+        Ok("image/png")
+    } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        Ok("image/jpeg")
+    } else {
+        Err("Take the photo as a JPG or PNG. A phone photo works.".to_owned())
+    }
+}
+
+/// A photo of her handwritten notes, read by the local vision model. Nothing leaves the computer.
+pub fn read_notes(ctx: &Ctx, post: &dyn hub_core::http::HttpPost, get: &dyn hub_core::http::HttpGet, photo: &[u8]) -> Result<DraftQuote, String> {
+    picture_mime(photo)?;
+    let model = vision_model(ctx.conn)?;
+    let answer = ctx.ask_local(
+        &hub_app_lib::extension::LocalAsk { model: &model, instructions: NOTES_INSTRUCTIONS, text: "", images: &[photo.to_vec()], json: true, purpose: "read handwritten quote notes" },
+        post,
+        get,
+    )?;
+    let mut draft: DraftQuote = parse(&answer)?;
+    draft.lines.retain(|line| !line.label.trim().is_empty() && line.qty > 0.0);
+    if draft.lines.is_empty() {
+        return Err("No items with a quantity were read from that photo. Try a sharper photo, or type the quote.".to_owned());
+    }
+    Ok(draft)
 }
 
 const HEADINGS: &[&str] = &[
@@ -199,7 +272,16 @@ fn who(ctx: &Ctx) -> String {
 
 fn settings(ctx: &Ctx) -> Result<Value, String> {
     let status = ctx.secret_status(SECRET)?;
-    Ok(json!({ "keyStored": status.stored, "keyPrefix": status.prefix, "model": model(ctx.conn)?, "defaultModel": OPENAI_DEFAULT_MODEL }))
+    Ok(json!({
+        "keyStored": status.stored,
+        "keyPrefix": status.prefix,
+        "model": model(ctx.conn)?,
+        "defaultModel": OPENAI_DEFAULT_MODEL,
+        "imageModel": image_model(ctx.conn)?,
+        "localModel": local_model(ctx.conn)?,
+        "visionModel": vision_model(ctx.conn)?,
+        "routes": crate::routes::TASKS,
+    }))
 }
 
 pub fn run_settings(ctx: &Ctx, _input: &Value) -> Result<Value, String> {
@@ -225,7 +307,8 @@ pub fn run_key_remove(ctx: &Ctx, _input: &Value) -> Result<Value, String> {
 
 pub fn run_model_save(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     let value: String = arg(input, "model")?;
-    save_model(ctx.conn, &value, &who(ctx), ctx.now)?;
+    let which: String = opt(input, "which")?;
+    save_model_named(ctx.conn, if which.is_empty() { "openai" } else { &which }, &value, &who(ctx), ctx.now)?;
     ctx.audit("ext.import.model_save", "ext_fab_setting", &value)?;
     settings(ctx)
 }
@@ -244,7 +327,13 @@ pub fn run_read(ctx: &Ctx, input: &Value) -> Result<Value, String> {
             let (draft, sent, replaced) = read_vendor(ctx, http, &file_name, &bytes)?;
             (serde_json::to_value(draft).map_err(|e| e.to_string())?, sent, replaced)
         }
-        _ => return Err("Pick a quote or a vendor document.".to_owned()),
+        "notes" => {
+            let (post, get) = hub_app_lib::extension::local_http();
+            let draft = read_notes(ctx, post, get, &bytes)?;
+            let draft = serde_json::to_value(draft).map_err(|e| e.to_string())?;
+            return Ok(json!({ "kind": "quote", "draft": draft, "sent": "", "replaced": 0, "local": true }));
+        }
+        _ => return Err("Pick a quote, a vendor document or a photo of notes.".to_owned()),
     };
     Ok(json!({ "kind": kind, "draft": draft, "sent": sent, "replaced": replaced }))
 }
@@ -265,8 +354,9 @@ pub fn run_vendor_keep(ctx: &Ctx, input: &Value) -> Result<Value, String> {
         shipping_terms: draft.shipping_terms,
         payment: draft.payment,
         notes,
+        ..crate::orders::Vendor::default()
     };
-    let saved = crate::orders::vendor_save(ctx.conn, &vendor, ctx.now)?;
+    let saved = crate::vendors::save_merged(ctx.conn, &vendor, ctx.now)?;
     ctx.audit("ext.import.vendor_keep", "ext_fab_vendor", &saved.name)?;
     serde_json::to_value(saved).map_err(|e| e.to_string())
 }
@@ -328,6 +418,38 @@ mod tests {
         let draft: DraftQuote = parse(&pseudo.restore(&reply)).unwrap();
         assert_eq!(draft.customer_company, "SYNTHETIC Shop", "the first placeholder comes back as the real name");
         assert_eq!((draft.lines.len(), draft.lines[0].unit_price), (1, 0.39));
+    }
+
+    struct FakeOllama {
+        sent: Mutex<Vec<(String, String)>>,
+    }
+
+    impl HttpPost for FakeOllama {
+        fn post_json(&self, request: &HttpRequest<'_>) -> Result<HttpResponse, String> {
+            self.sent.lock().unwrap().push((request.url.to_owned(), request.body.to_owned()));
+            let content = r#"{"title":"Team tees","customerCompany":"SYNTHETIC Club","lines":[{"label":"Unisex tee","description":"Navy, S-XL, 1 color front","qty":48,"unitPrice":0},{"label":"Scribble","qty":0}]}"#;
+            Ok(HttpResponse { status: 200, body: json!({ "message": { "content": content } }).to_string() })
+        }
+    }
+
+    impl hub_core::http::HttpGet for FakeOllama {
+        fn get(&self, _url: &str) -> Result<HttpResponse, String> {
+            Ok(HttpResponse { status: 200, body: r#"{"models":[]}"#.to_owned() })
+        }
+    }
+
+    #[test]
+    fn a_notes_photo_is_read_on_this_computer_into_a_draft_quote() {
+        let conn = crate::money::test_db();
+        let ctx = Ctx { conn: &conn, user: None, now: 1, config: None, audit: None };
+        let fake = FakeOllama { sent: Mutex::new(vec![]) };
+        assert!(read_notes(&ctx, &fake, &fake, b"not a picture").is_err());
+        let photo = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
+        let draft = read_notes(&ctx, &fake, &fake, &photo).unwrap();
+        assert_eq!((draft.lines.len(), draft.lines[0].qty, draft.customer_company.as_str()), (1, 48.0, "SYNTHETIC Club"));
+        let (url, body) = fake.sent.lock().unwrap()[0].clone();
+        assert!(url.starts_with("http://127.0.0.1:11434/"), "only the local model: {url}");
+        assert!(body.contains(DEFAULT_VISION_MODEL) && body.contains(&hub_core::vision::base64(&photo)));
     }
 
     #[test]

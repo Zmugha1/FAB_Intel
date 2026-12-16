@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { KeySettings, QuotePreview, type DraftQuote } from "./Import";
+import { KeySettings, QuotePreview, RoutesTable, type DraftQuote } from "./Import";
 
 afterEach(cleanup);
 
@@ -31,5 +31,13 @@ describe("Import", () => {
     expect(screen.getByText("Quote for [COMPANY_1]")).toBeTruthy();
     fireEvent.click(screen.getByText("Create the draft quote"));
     expect(onCreate).toHaveBeenCalledWith(4, expect.objectContaining({ title: "Pens" }));
+  });
+  it("says where each task runs and what leaves the computer", () => {
+    render(<RoutesTable routes={[
+      { task: "Read a receipt photo", page: "Expenses", dataClass: "Private", route: "local", leavesComputer: "Nothing" },
+      { task: "Make an artwork concept", page: "Production", dataClass: "Creative", route: "openAiPicture", leavesComputer: "The written description. No file." },
+    ]} />);
+    expect(screen.getByText("Local model on this computer")).toBeTruthy();
+    expect(screen.getByText("Your OpenAI account, picture from a description")).toBeTruthy();
   });
 });

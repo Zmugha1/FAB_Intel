@@ -1,7 +1,7 @@
 // Purchase orders. Pick an invoice, name a vendor beside each line that goes out, and FAB makes one
 // purchase order per vendor, numbered after the invoice, at cost. A vendor sees cost only.
 import { useEffect, useState } from "react";
-import { Button, CopyOverlay, PageSummary, Select, TextInput, day, extCall, money } from "../.hub/crates/hub-app/src/kit";
+import { Button, CopyOverlay, LetterheadImage, PageSummary, Select, TextInput, day, extCall, money, type DocBusiness } from "../.hub/crates/hub-app/src/kit";
 
 type PoRow = { id: number; number: string; invoiceId: number; invoiceNumber: string; vendor: string; status: string; cost: number };
 type Board = { invoices: { id: number; number: string; title: string; status: string }[]; vendors: string[]; statuses: string[]; purchaseOrders: PoRow[] };
@@ -45,6 +45,7 @@ export type PurchaseOrder = {
   authorizedBy: string;
   vendorDetail: Vendor;
   billTo?: Party;
+  business?: DocBusiness | null;
 };
 
 function PartyBlock({ title, party, override }: { title: string; party?: Party; override?: string }) {
@@ -83,6 +84,7 @@ export function PoCopyView({ po }: { po: PurchaseOrder }) {
   ];
   return (
     <article className="print-area flex flex-col gap-4 bg-white p-8 text-sm text-ink">
+      <LetterheadImage business={po.business ?? null} />
       <header className="flex justify-between gap-4">
         <div>
           <p className="mb-2 text-2xl font-bold tracking-wide text-navy">PURCHASE ORDER</p>

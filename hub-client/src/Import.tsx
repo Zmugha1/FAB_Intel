@@ -7,7 +7,55 @@ import { invoke } from "../.hub/crates/hub-app/src/ipc";
 // directory. Names, emails, phones and addresses are hidden before the text leaves; she sees
 // exactly what was sent.
 
-export type ImportSettings = { keyStored: boolean; keyPrefix: string | null; model: string; defaultModel: string };
+export type RouteTask = { task: string; page: string; dataClass: string; route: "local" | "openAiRedacted" | "openAiPicture" | "code"; leavesComputer: string };
+export type ImportSettings = {
+  keyStored: boolean;
+  keyPrefix: string | null;
+  model: string;
+  defaultModel: string;
+  imageModel?: string;
+  localModel?: string;
+  visionModel?: string;
+  routes?: RouteTask[];
+};
+
+const ROUTE_LABEL: Record<RouteTask["route"], string> = {
+  local: "Local model on this computer",
+  openAiRedacted: "Your OpenAI account, names hidden",
+  openAiPicture: "Your OpenAI account, picture from a description",
+  code: "No AI: your rules in code",
+};
+
+/** Where each AI task runs, by the data it touches. */
+export function RoutesTable({ routes }: { routes: RouteTask[] }) {
+  return (
+    <section className="flex flex-col gap-2" aria-label="Where each task runs">
+      <h2 className="text-lg font-semibold text-navy">Where each task runs</h2>
+      <table className="text-sm">
+        <thead>
+          <tr className="text-left text-slate">
+            <th className="px-2">Task</th>
+            <th className="px-2">Page</th>
+            <th className="px-2">Data</th>
+            <th className="px-2">Runs on</th>
+            <th className="px-2">What leaves this computer</th>
+          </tr>
+        </thead>
+        <tbody>
+          {routes.map((row) => (
+            <tr key={row.task} className="border-t border-slate/20 align-top">
+              <td className="px-2 py-1">{row.task}</td>
+              <td className="px-2 py-1">{row.page}</td>
+              <td className="px-2 py-1">{row.dataClass}</td>
+              <td className="px-2 py-1 font-semibold">{ROUTE_LABEL[row.route]}</td>
+              <td className="px-2 py-1">{row.leavesComputer}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
 export type DraftLine = { label: string; description: string; qty: number; unitPrice: number; optional: boolean };
 export type DraftQuote = {
   title: string;
@@ -34,14 +82,15 @@ export type DraftVendor = {
   shippingTerms: string;
   payment: string;
 };
-type ReadQuote = { kind: "quote"; draft: DraftQuote; sent: string; replaced: number };
+type ReadQuote = { kind: "quote"; draft: DraftQuote; sent: string; replaced: number; local?: boolean };
 type ReadVendor = { kind: "vendor"; draft: DraftVendor; sent: string; replaced: number };
 type Contact = { id: number; name: string; company: string };
 
 /** Her OpenAI key and model. The key is never shown again, only its first characters. */
-export function KeySettings({ settings, onSave, onRemove, onModel }: { settings: ImportSettings; onSave: (key: string) => void; onRemove: () => void; onModel: (model: string) => void }) {
+export function KeySettings({ settings, onSave, onRemove, onModel }: { settings: ImportSettings; onSave: (key: string) => void; onRemove: () => void; onModel: (model: string, which?: string) => void }) {
   const [key, setKey] = useState("");
   const [model, setModel] = useState(settings.model);
+  const [models, setModels] = useState({ image: settings.imageModel ?? "", local: settings.localModel ?? "", vision: settings.visionModel ?? "" });
   return (
     <section className="flex flex-col gap-3 rounded border border-slate/30 bg-white p-4" aria-label="Your OpenAI account">
       <h2 className="text-lg font-semibold text-navy">Your OpenAI account</h2>
@@ -68,6 +117,22 @@ export function KeySettings({ settings, onSave, onRemove, onModel }: { settings:
           Save model
         </Button>
       </div>
+      {settings.imageModel !== undefined && (
+        <div className="grid gap-2 md:grid-cols-3">
+          {([
+            ["image", "Picture model (OpenAI)"],
+            ["local", "Local text model (Ollama)"],
+            ["vision", "Local photo model (Ollama)"],
+          ] as const).map(([which, label]) => (
+            <div key={which} className="flex items-end gap-2">
+              <TextInput label={label} value={models[which]} onChange={(event) => setModels({ ...models, [which]: event.target.value })} />
+              <Button variant="secondary" onClick={() => onModel(models[which], which)}>
+                Save
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -133,7 +198,7 @@ export function QuotePreview({ read, contacts, onCreate }: { read: ReadQuote; co
       </Select>
       <Button onClick={() => onCreate(contact === "new" ? "new" : Number(contact), draft)}>Create the draft quote</Button>
       <p className="text-sm text-slate">Costs come in at zero. Add them on the quote before it goes for approval.</p>
-      <Sent sent={read.sent} replaced={read.replaced} />
+      {read.local ? <p className="text-sm text-slate">Read by the local model on this computer. Nothing was sent anywhere.</p> : <Sent sent={read.sent} replaced={read.replaced} />}
     </section>
   );
 }
@@ -161,7 +226,7 @@ export function VendorPreview({ read, onKeep }: { read: ReadVendor; onKeep: (ven
 
 export function Import() {
   const [settings, setSettings] = useState<ImportSettings | null>(null);
-  const [kind, setKind] = useState<"quote" | "vendor">("quote");
+  const [kind, setKind] = useState<"quote" | "vendor" | "notes">("quote");
   const [read, setRead] = useState<ReadQuote | ReadVendor | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [busy, setBusy] = useState(false);
@@ -228,17 +293,18 @@ export function Import() {
           settings={settings}
           onSave={(key) => extCall<ImportSettings>("ext.import.key_save", { key }).then(setSettings).catch(fail)}
           onRemove={() => extCall<ImportSettings>("ext.import.key_remove").then(setSettings).catch(fail)}
-          onModel={(model) => extCall<ImportSettings>("ext.import.model_save", { model }).then(setSettings).catch(fail)}
+          onModel={(model, which) => extCall<ImportSettings>("ext.import.model_save", { model, which: which ?? "openai" }).then(setSettings).catch(fail)}
         />
       )}
       <div className="flex flex-wrap items-end gap-3">
-        <Select label="The file is" value={kind} onChange={(event) => setKind(event.target.value as "quote" | "vendor")}>
-          <option value="quote">A quote I sent a customer</option>
-          <option value="vendor">A vendor's purchase order or invoice</option>
+        <Select label="The file is" value={kind} onChange={(event) => setKind(event.target.value as "quote" | "vendor" | "notes")}>
+          <option value="quote">A quote I sent a customer (OpenAI, names hidden)</option>
+          <option value="vendor">A vendor's purchase order or invoice (OpenAI, names hidden)</option>
+          <option value="notes">A photo of my handwritten notes (local, nothing leaves)</option>
         </Select>
         <label className="cursor-pointer rounded border border-navy px-3 py-2 text-navy">
-          Choose the file (PDF, Word or text)
-          <input type="file" accept=".pdf,.docx,.txt" className="sr-only" onChange={(event) => onFile(event.target.files?.[0])} />
+          {kind === "notes" ? "Choose the photo (JPG or PNG)" : "Choose the file (PDF, Word or text)"}
+          <input type="file" accept={kind === "notes" ? "image/jpeg,image/png" : ".pdf,.docx,.txt"} className="sr-only" onChange={(event) => onFile(event.target.files?.[0])} />
         </label>
         {busy && <span className="text-sm text-slate">Reading...</span>}
       </div>
@@ -246,6 +312,7 @@ export function Import() {
       {message && <p>{message}</p>}
       {error && <p className="text-coral">{error}</p>}
       {read?.kind === "quote" && <QuotePreview read={read} contacts={contacts} onCreate={onCreate} />}
+      {settings?.routes && !read && <RoutesTable routes={settings.routes} />}
       {read?.kind === "vendor" && (
         <VendorPreview
           read={read}

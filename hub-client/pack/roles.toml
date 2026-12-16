@@ -32,7 +32,7 @@ modules = ["brief", "wiki"]
 permissions = ["view"]
 ramp_weeks = "PROPOSED"
 face = "client"
-pages = ["customers", "quotes", "invoices", "desk", "documents", "wiki", "ext.brief.board", "ext.pricing.quote_check", "ext.products.board", "ext.decoration.board", "ext.presentations.board", "ext.orders.board", "ext.production.board", "ext.production.tracker"]
+pages = ["customers", "quotes", "invoices", "desk", "documents", "wiki", "ext.brief.board", "ext.pricing.quote_check", "ext.products.board", "ext.decoration.board", "ext.presentations.board", "ext.orders.board", "ext.production.board", "ext.production.tracker", "ext.orders.vendors", "ext.production.shipping"]
 
 [[role.onboarding_task]]
 name = "Draft one quote and send it for approval"

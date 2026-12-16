@@ -115,7 +115,7 @@ pub mod fake {
             if id == 1 { Ok(contact("SYNTHETIC Buyer")) } else { Err("That customer is not in the list.".to_owned()) }
         }
         fn business(&self, id: Option<i64>) -> Result<Option<ExtBusiness>, String> {
-            Ok(id.filter(|id| *id == 1).map(|_| ExtBusiness { name: "SYNTHETIC Merch".to_owned(), logo_mime: String::new(), logo: vec![], address: "1 SYNTHETIC St\nSometown, WI 00000".to_owned(), phone: String::new(), email: String::new(), website: String::new() }))
+            Ok(id.filter(|id| *id == 1).map(|_| ExtBusiness { name: "SYNTHETIC Merch".to_owned(), logo_mime: String::new(), logo: vec![], address: "1 SYNTHETIC St\nSometown, WI 00000".to_owned(), phone: String::new(), email: String::new(), website: String::new(), letterhead_mime: String::new(), letterhead: vec![] }))
         }
         fn invoice(&self, id: i64) -> Result<ExtInvoice, String> {
             self.invoices.iter().find(|invoice| invoice.id == id).cloned().ok_or_else(|| "That invoice is not in the list.".to_owned())

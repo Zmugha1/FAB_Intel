@@ -57,6 +57,13 @@ pub struct Vendor {
     pub shipping_terms: String,
     pub payment: String,
     pub notes: String,
+    /// Her Preferred Vendors columns (migration 010).
+    pub website: String,
+    pub contact: String,
+    pub products: String,
+    pub us_warehouse: String,
+    pub decoration_type: String,
+    pub asi_number: String,
 }
 
 /// The Bill To and Ship To block: her business, with the person to address.
@@ -328,7 +335,7 @@ pub fn save(conn: &Connection, id: i64, header: &PoHeader, now: i64) -> Result<(
 pub fn vendor_get(conn: &Connection, name: &str) -> Result<Vendor, String> {
     let found = conn
         .query_row(
-            "SELECT name, address, phone, phone2, email, customer_no, ship_via, fob, shipping_terms, payment, notes FROM ext_fab_vendor WHERE name = ?1",
+            "SELECT name, address, phone, phone2, email, customer_no, ship_via, fob, shipping_terms, payment, notes, website, contact, products, us_warehouse, decoration_type, asi_number FROM ext_fab_vendor WHERE name = ?1",
             params![name.trim()],
             |row| {
                 Ok(Vendor {
@@ -342,6 +349,12 @@ pub fn vendor_get(conn: &Connection, name: &str) -> Result<Vendor, String> {
                     fob: row.get(7)?,
                     shipping_terms: row.get(8)?,
                     payment: row.get(9)?,
+                    website: row.get(11)?,
+                    contact: row.get(12)?,
+                    products: row.get(13)?,
+                    us_warehouse: row.get(14)?,
+                    decoration_type: row.get(15)?,
+                    asi_number: row.get(16)?,
                     notes: row.get(10)?,
                 })
             },
@@ -357,11 +370,13 @@ pub fn vendor_save(conn: &Connection, vendor: &Vendor, now: i64) -> Result<Vendo
         return Err("A vendor needs a name.".to_owned());
     }
     conn.execute(
-        "INSERT INTO ext_fab_vendor (name, address, phone, phone2, email, customer_no, ship_via, fob, shipping_terms, payment, notes, updated_at) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12) \
+        "INSERT INTO ext_fab_vendor (name, address, phone, phone2, email, customer_no, ship_via, fob, shipping_terms, payment, notes, updated_at, \
+         website, contact, products, us_warehouse, decoration_type, asi_number) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18) \
          ON CONFLICT(name) DO UPDATE SET address = excluded.address, phone = excluded.phone, phone2 = excluded.phone2, email = excluded.email, \
          customer_no = excluded.customer_no, ship_via = excluded.ship_via, fob = excluded.fob, shipping_terms = excluded.shipping_terms, \
-         payment = excluded.payment, notes = excluded.notes, updated_at = excluded.updated_at",
+         payment = excluded.payment, notes = excluded.notes, updated_at = excluded.updated_at, website = excluded.website, contact = excluded.contact, \
+         products = excluded.products, us_warehouse = excluded.us_warehouse, decoration_type = excluded.decoration_type, asi_number = excluded.asi_number",
         params![
             name,
             vendor.address.trim(),
@@ -374,7 +389,13 @@ pub fn vendor_save(conn: &Connection, vendor: &Vendor, now: i64) -> Result<Vendo
             vendor.shipping_terms.trim(),
             vendor.payment.trim(),
             vendor.notes.trim(),
-            now
+            now,
+            vendor.website.trim(),
+            vendor.contact.trim(),
+            vendor.products.trim(),
+            vendor.us_warehouse.trim(),
+            vendor.decoration_type.trim(),
+            vendor.asi_number.trim()
         ],
     )
     .map_err(err)?;
@@ -457,6 +478,8 @@ pub fn run_get(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     let bill = bill_to(ctx, po.business_id, &po.authorized_by);
     let mut value = serde_json::to_value(&po).map_err(|e| e.to_string())?;
     value["billTo"] = serde_json::to_value(&bill).map_err(|e| e.to_string())?;
+    // Her saved letterhead, when the business has one, prints at the top of the order.
+    value["business"] = serde_json::to_value(ctx.business(po.business_id).ok().flatten()).map_err(|e| e.to_string())?;
     Ok(value)
 }
 

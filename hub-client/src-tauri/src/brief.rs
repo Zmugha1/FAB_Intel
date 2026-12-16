@@ -37,6 +37,11 @@ pub struct Brief {
     pub items: Vec<Item>,
 }
 
+/// A YYYY-MM-DD date moved by some days. The date itself when it cannot be read.
+pub fn add_days(date: &str, days: i64) -> String {
+    day_number(date).map(|day| crate::sheet::excel_day((day + days + 25_569) as f64)).unwrap_or_else(|| date.to_owned())
+}
+
 /// Days since the Unix epoch for a YYYY-MM-DD date.
 fn day_number(date: &str) -> Option<i64> {
     let mut parts = date.split('-').map(|part| part.parse::<i64>().ok());
@@ -139,6 +144,14 @@ pub fn build(conn: &Connection, hub: &dyn HubReads, approver: bool, today: &str,
         }
         if card.issues > 0 {
             items.push(Item { tone: "warn", title: format!("Receiving problem: {}, {}", card.number, card.customer), detail: format!("{} with short or damaged goods.", plural(card.issues as i64, "purchase order")), go: "ext.production.board" });
+        }
+    }
+
+    // Payments the business owes, due this week or overdue. The owner's own list.
+    if approver {
+        for (payable, overdue) in crate::spend::due_soon(conn, &today, 7)? {
+            let detail = format!("{} due {}{}.", money(payable.amount), payable.due_on, if payable.what.is_empty() { String::new() } else { format!(", {}", payable.what) });
+            items.push(Item { tone: if overdue { "warn" } else { "hold" }, title: format!("{}Pay {}", if overdue { "Overdue: " } else { "" }, payable.payee), detail, go: "ext.spend.board" });
         }
     }
 

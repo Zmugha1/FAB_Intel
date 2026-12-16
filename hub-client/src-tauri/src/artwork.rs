@@ -192,6 +192,41 @@ pub fn run_accept(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     listing(ctx, get(ctx.conn, artwork)?.invoice_id)
 }
 
+/// Outside calls use the owner's own OpenAI account, so only the owner makes them.
+fn require_owner(ctx: &Ctx) -> Result<(), String> {
+    let owner = ctx.config.map(|config| config.policy.approver_role.clone()).unwrap_or_else(|| "owner".to_owned());
+    match &ctx.user {
+        Some(user) if user.role != owner => Err("Only the owner makes art with her OpenAI account.".to_owned()),
+        _ => Ok(()),
+    }
+}
+
+/// An artwork concept from a written description, made with her OpenAI account. Only the
+/// description goes, with names hidden; no file is sent. The picture is kept on the job as
+/// artwork waiting for the customer to accept, like any other.
+pub fn run_concept(ctx: &Ctx, input: &Value) -> Result<Value, String> {
+    require_owner(ctx)?;
+    let id: i64 = arg(input, "id")?;
+    let prompt: String = arg(input, "prompt")?;
+    let title: String = opt(input, "title")?;
+    let size: String = opt(input, "size")?;
+    let transparent: bool = opt(input, "transparent")?;
+    let invoice = ctx.invoice(id)?;
+    let customer = ctx.contact(invoice.contact_id)?;
+    let known = [(customer.name.as_str(), hub_app_lib::extension::PiiKind::Person), (customer.company.as_str(), hub_app_lib::extension::PiiKind::Company)];
+    let model = crate::importer::image_model(ctx.conn)?;
+    let image = ctx.make_image_outside(
+        &hub_app_lib::extension::ImageAsk { secret: "openai", model: &model, prompt: &prompt, known: &known, size: &size, transparent, purpose: "artwork concept" },
+        hub_app_lib::extension::outside_http(),
+    )?;
+    let title = if title.trim().is_empty() { "Concept".to_owned() } else { title };
+    let made = add(ctx.conn, ctx, id, &title, "image/png", &image.png, &who(ctx), ctx.now)?;
+    ctx.audit("ext.production.artwork_concept", &format!("artwork:{made}"), &title)?;
+    let mut out = listing(ctx, id)?;
+    out["sent"] = json!(image.sent);
+    Ok(out)
+}
+
 pub fn run_form(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     out(form(ctx.conn, ctx, arg(input, "artwork")?)?)
 }

@@ -13,8 +13,13 @@ mod money;
 mod orders;
 mod pricing;
 mod production;
+mod routes;
 mod products;
+mod sheet;
+mod shipping;
+mod spend;
 mod tracker;
+mod vendors;
 
 use hub_app_lib::extension::{ExtCommand, ExtMigration, ExtPricing, Extension};
 
@@ -30,6 +35,9 @@ pub fn migrations() -> Vec<ExtMigration> {
         ExtMigration { name: "007_po_detail", sql: orders::DETAIL_MIGRATION },
         ExtMigration { name: "008_job_tracker", sql: tracker::MIGRATION },
         ExtMigration { name: "009_artwork", sql: artwork::MIGRATION },
+        ExtMigration { name: "010_vendor_directory", sql: vendors::MIGRATION },
+        ExtMigration { name: "011_expenses", sql: spend::MIGRATION },
+        ExtMigration { name: "012_ups_charges", sql: shipping::MIGRATION },
     ]
 }
 
@@ -45,7 +53,7 @@ macro_rules! cmd {
 fn extension() -> Extension {
     Extension {
         provider: "fab_intel",
-        parts: &[pricing::PART, products::PART, decoration::PART, presentations::PART, orders::PART, production::PART, brief::PART, importer::PART],
+        parts: &[pricing::PART, products::PART, decoration::PART, presentations::PART, orders::PART, production::PART, brief::PART, importer::PART, spend::PART],
         commands: vec![
             ExtCommand { name: "ext.pricing.check", part: pricing::PART, pages: &[pricing::PAGE], run: pricing::run_check },
             ExtCommand { name: "ext.pricing.recent", part: pricing::PART, pages: &[pricing::PAGE], run: pricing::run_recent },
@@ -71,6 +79,10 @@ fn extension() -> Extension {
             cmd!("ext.orders.save", orders, run_save),
             cmd!("ext.orders.vendor_save", orders, run_vendor_save),
             cmd!("ext.orders.vendor", orders, run_vendor),
+            cmd!("ext.orders.vendor_list", vendors, run_board),
+            cmd!("ext.orders.vendor_edit", vendors, run_save),
+            cmd!("ext.orders.vendor_import", vendors, run_import),
+            cmd!("ext.orders.vendor_remove", vendors, run_remove),
             cmd!("ext.production.board", production, run_board),
             cmd!("ext.production.get", production, run_get),
             cmd!("ext.production.move", production, run_move),
@@ -84,12 +96,24 @@ fn extension() -> Extension {
             cmd!("ext.production.artwork_add", artwork, run_add),
             cmd!("ext.production.artwork_accept", artwork, run_accept),
             cmd!("ext.production.artwork_form", artwork, run_form),
+            cmd!("ext.production.artwork_concept", artwork, run_concept),
             cmd!("ext.production.artwork_text_save", artwork, run_text_save),
             cmd!("ext.production.tracker", tracker, run_board),
+            cmd!("ext.production.shipping", shipping, run_board),
+            cmd!("ext.production.shipping_import", shipping, run_import),
+            cmd!("ext.production.shipping_assign", shipping, run_assign),
             cmd!("ext.production.tracker_import", tracker, run_import),
             cmd!("ext.production.tracker_export", tracker, run_export),
             cmd!("ext.production.decoration_type", tracker, run_decoration_type),
             cmd!("ext.brief.today", brief, run_today),
+            cmd!("ext.spend.board", spend, run_board),
+            cmd!("ext.spend.expense_save", spend, run_expense_save),
+            cmd!("ext.spend.receipt_read", spend, run_receipt_read),
+            cmd!("ext.spend.receipt", spend, run_receipt),
+            cmd!("ext.spend.expense_remove", spend, run_expense_remove),
+            cmd!("ext.spend.payable_save", spend, run_payable_save),
+            cmd!("ext.spend.payable_remove", spend, run_payable_remove),
+            cmd!("ext.spend.export", spend, run_export),
             cmd!("ext.import.settings", importer, run_settings),
             cmd!("ext.import.key_save", importer, run_key_save),
             cmd!("ext.import.key_remove", importer, run_key_remove),

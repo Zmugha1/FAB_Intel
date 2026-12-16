@@ -213,6 +213,11 @@ pub fn job_row(conn: &Connection, hub: &dyn HubReads, invoice_id: i64, owner: bo
             }
         }
     }
+    // Her UPS invoices: charges matched to this job are its shipping cost.
+    let ups = crate::shipping::job_cents(conn, invoice_id)?;
+    if ups > 0 {
+        c.shipping_cost += ups;
+    }
     let (vendor1, vendor1_cost) = vendors.first().cloned().unwrap_or_default();
     let rest = vendors.iter().skip(1);
     let vendor2 = rest.clone().map(|(name, _)| name.as_str()).collect::<Vec<_>>().join(" + ");
