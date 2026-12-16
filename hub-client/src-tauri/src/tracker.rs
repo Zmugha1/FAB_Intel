@@ -534,7 +534,11 @@ pub fn run_import(ctx: &Ctx, input: &Value) -> Result<Value, String> {
 }
 
 pub fn run_export(ctx: &Ctx, _input: &Value) -> Result<Value, String> {
-    let owner = is_owner(ctx);
+    // Her rule: staff never download client or vendor lists. The workbook names every client.
+    if !is_owner(ctx) {
+        return Err("Only the owner downloads the job cost workbook.".to_owned());
+    }
+    let owner = true;
     let (rows, _) = board(ctx.conn, ctx, owner)?;
     let bytes = export(&rows, owner)?;
     ctx.audit("ext.production.tracker_export", "ext_fab_job_history", &format!("{} jobs", rows.len()))?;

@@ -177,7 +177,9 @@ export function Tracker() {
           Import my workbook
           <input type="file" accept=".xlsx,.xls" className="sr-only" onChange={(event) => onImport(event.target.files?.[0])} />
         </label>
-        <Button onClick={() => extCall<{ fileName: string; mime: string; bytes: number[] }>("ext.production.tracker_export").then(saveBytes).catch(fail)}>Export to Excel</Button>
+        {board?.owner && (
+          <Button onClick={() => extCall<{ fileName: string; mime: string; bytes: number[] }>("ext.production.tracker_export").then(saveBytes).catch(fail)}>Export to Excel</Button>
+        )}
         {message && <span className="text-sm text-slate">{message}</span>}
       </div>
       {error && <p className="text-coral">{error}</p>}
