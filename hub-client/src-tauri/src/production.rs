@@ -38,6 +38,10 @@ pub fn today(now: i64) -> String {
     format!("{year:04}-{month:02}-{day:02}")
 }
 
+pub fn is_date(text: &str) -> bool {
+    looks_like_date(text)
+}
+
 fn looks_like_date(text: &str) -> bool {
     let parts: Vec<&str> = text.split('-').collect();
     parts.len() == 3 && parts[0].len() == 4 && parts[1].len() == 2 && parts[2].len() == 2 && parts.iter().all(|part| part.chars().all(|c| c.is_ascii_digit()))
@@ -72,6 +76,8 @@ pub struct Card {
     pub issues: usize,
     pub delivered: bool,
     pub closed: bool,
+    /// none, waiting or accepted (artwork acceptance).
+    pub artwork: &'static str,
 }
 
 fn ensure(conn: &Connection, hub: &dyn HubReads, invoice_id: i64, now: i64) -> Result<(), String> {
@@ -108,6 +114,7 @@ fn card(conn: &Connection, hub: &dyn HubReads, invoice: &ExtInvoice, today: &str
         issues: issues as usize,
         delivered: delivered > 0,
         closed: closed_at.is_some(),
+        artwork: crate::artwork::status(conn, id)?,
     })
 }
 
@@ -128,7 +135,7 @@ pub fn board(conn: &Connection, hub: &dyn HubReads, show_closed: bool, today: &s
     Ok(cards)
 }
 
-fn open_job(conn: &Connection, hub: &dyn HubReads, invoice_id: i64, now: i64) -> Result<ExtInvoice, String> {
+pub(crate) fn open_job(conn: &Connection, hub: &dyn HubReads, invoice_id: i64, now: i64) -> Result<ExtInvoice, String> {
     let invoice = hub.invoice(invoice_id)?;
     ensure(conn, hub, invoice_id, now)?;
     let closed: Option<i64> = conn.query_row("SELECT closed_at FROM ext_fab_job WHERE invoice_id = ?1", params![invoice_id], |row| row.get(0)).map_err(err)?;
@@ -329,6 +336,15 @@ pub fn delivery_copy(conn: &Connection, hub: &dyn HubReads, delivery_id: i64) ->
 }
 
 pub fn add_cost(conn: &Connection, hub: &dyn HubReads, invoice_id: i64, label: &str, amount: f64, who: &str, now: i64) -> Result<(), String> {
+    add_cost_in(conn, hub, invoice_id, label, amount, "additional", who, now)
+}
+
+/// An extra cost in the job cost tracker column it belongs in (tracker::COST_CATEGORIES).
+#[allow(clippy::too_many_arguments)]
+pub fn add_cost_in(conn: &Connection, hub: &dyn HubReads, invoice_id: i64, label: &str, amount: f64, category: &str, who: &str, now: i64) -> Result<(), String> {
+    if !crate::tracker::COST_CATEGORIES.iter().any(|(id, _)| *id == category) {
+        return Err("Pick which column of the job cost tracker this cost goes in.".to_owned());
+    }
     open_job(conn, hub, invoice_id, now)?;
     if label.trim().is_empty() {
         return Err("Name the cost, such as freight or a reprint.".to_owned());
@@ -337,8 +353,8 @@ pub fn add_cost(conn: &Connection, hub: &dyn HubReads, invoice_id: i64, label: &
         return Err("A cost is more than zero.".to_owned());
     }
     conn.execute(
-        "INSERT INTO ext_fab_job_cost (invoice_id, label, amount_cents, recorded_by, recorded_at) VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![invoice_id, label.trim(), cents(amount), who, now],
+        "INSERT INTO ext_fab_job_cost (invoice_id, label, amount_cents, recorded_by, recorded_at, category) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![invoice_id, label.trim(), cents(amount), who, now, category],
     )
     .map_err(err)?;
     note(conn, invoice_id, &format!("cost added: {}", label.trim()), "", who, now)
@@ -474,8 +490,9 @@ pub fn job(conn: &Connection, hub: &dyn HubReads, invoice_id: i64, today: &str, 
 use crate::cmd::{arg, opt, out, Ctx};
 use serde_json::{json, Value};
 
+/// The person's name, for the job history people read. The Hub's audit log keeps their id.
 fn who(ctx: &Ctx) -> String {
-    ctx.user.as_ref().map(|user| user.id.clone()).unwrap_or_else(|| "owner".to_owned())
+    ctx.user.as_ref().map(|user| user.name.clone()).unwrap_or_else(|| "owner".to_owned())
 }
 
 /// The day on the person's own computer when the screen sends it, so late and overdue follow
@@ -548,7 +565,9 @@ pub fn run_cost_add(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     let id: i64 = arg(input, "id")?;
     let label: String = arg(input, "label")?;
     let amount: f64 = arg(input, "amount")?;
-    add_cost(ctx.conn, ctx, id, &label, amount, &who(ctx), ctx.now)?;
+    let category: String = crate::cmd::opt(input, "category")?;
+    let category = if category.is_empty() { "additional".to_owned() } else { category };
+    add_cost_in(ctx.conn, ctx, id, &label, amount, &category, &who(ctx), ctx.now)?;
     ctx.audit("ext.production.cost_add", &format!("invoice:{id}"), &format!("{label} ${amount:.2}"))?;
     view(ctx, input, id)
 }

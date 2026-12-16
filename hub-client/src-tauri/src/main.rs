@@ -2,16 +2,19 @@
 // client's own name, screens and quote check through the extension contract.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod artwork;
 mod brief;
 mod cmd;
 mod decoration;
 mod hub;
+mod importer;
 mod presentations;
 mod money;
 mod orders;
 mod pricing;
 mod production;
 mod products;
+mod tracker;
 
 use hub_app_lib::extension::{ExtCommand, ExtMigration, ExtPricing, Extension};
 
@@ -24,6 +27,9 @@ pub fn migrations() -> Vec<ExtMigration> {
         ExtMigration { name: "004_presentations", sql: presentations::MIGRATION },
         ExtMigration { name: "005_purchase_orders", sql: orders::MIGRATION },
         ExtMigration { name: "006_production", sql: production::MIGRATION },
+        ExtMigration { name: "007_po_detail", sql: orders::DETAIL_MIGRATION },
+        ExtMigration { name: "008_job_tracker", sql: tracker::MIGRATION },
+        ExtMigration { name: "009_artwork", sql: artwork::MIGRATION },
     ]
 }
 
@@ -39,7 +45,7 @@ macro_rules! cmd {
 fn extension() -> Extension {
     Extension {
         provider: "fab_intel",
-        parts: &[pricing::PART, products::PART, decoration::PART, presentations::PART, orders::PART, production::PART, brief::PART],
+        parts: &[pricing::PART, products::PART, decoration::PART, presentations::PART, orders::PART, production::PART, brief::PART, importer::PART],
         commands: vec![
             ExtCommand { name: "ext.pricing.check", part: pricing::PART, pages: &[pricing::PAGE], run: pricing::run_check },
             ExtCommand { name: "ext.pricing.recent", part: pricing::PART, pages: &[pricing::PAGE], run: pricing::run_recent },
@@ -62,6 +68,9 @@ fn extension() -> Extension {
             cmd!("ext.orders.make", orders, run_make),
             cmd!("ext.orders.get", orders, run_get),
             cmd!("ext.orders.mark", orders, run_mark),
+            cmd!("ext.orders.save", orders, run_save),
+            cmd!("ext.orders.vendor_save", orders, run_vendor_save),
+            cmd!("ext.orders.vendor", orders, run_vendor),
             cmd!("ext.production.board", production, run_board),
             cmd!("ext.production.get", production, run_get),
             cmd!("ext.production.move", production, run_move),
@@ -71,7 +80,22 @@ fn extension() -> Extension {
             cmd!("ext.production.delivery_copy", production, run_delivery_copy),
             cmd!("ext.production.cost_add", production, run_cost_add),
             cmd!("ext.production.close", production, run_close),
+            cmd!("ext.production.artwork", artwork, run_list),
+            cmd!("ext.production.artwork_add", artwork, run_add),
+            cmd!("ext.production.artwork_accept", artwork, run_accept),
+            cmd!("ext.production.artwork_form", artwork, run_form),
+            cmd!("ext.production.artwork_text_save", artwork, run_text_save),
+            cmd!("ext.production.tracker", tracker, run_board),
+            cmd!("ext.production.tracker_import", tracker, run_import),
+            cmd!("ext.production.tracker_export", tracker, run_export),
+            cmd!("ext.production.decoration_type", tracker, run_decoration_type),
             cmd!("ext.brief.today", brief, run_today),
+            cmd!("ext.import.settings", importer, run_settings),
+            cmd!("ext.import.key_save", importer, run_key_save),
+            cmd!("ext.import.key_remove", importer, run_key_remove),
+            cmd!("ext.import.model_save", importer, run_model_save),
+            cmd!("ext.import.read", importer, run_read),
+            cmd!("ext.import.vendor_keep", importer, run_vendor_keep),
         ],
         migrations: migrations(),
         // The Hub's Quotes page prices every quote with these rules when it goes for approval.

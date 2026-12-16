@@ -71,7 +71,13 @@ triggers = ["L2.1", "L2.2"]
 id = "ext.production.board"
 label = "Production"
 part = "ext.production"
-purpose = "Every invoiced job on a board in the owner's own steps, late jobs marked, receiving with good, short and damaged, delivery receipts without prices, and job cost at close."
+purpose = "Every invoiced job on a board in your own steps, late jobs marked, receiving with good, short and damaged, delivery receipts without prices, and job cost at close."
+
+[[page]]
+id = "ext.production.tracker"
+label = "Job Cost Tracker"
+part = "ext.production"
+purpose = "Every job in your own job cost columns with net profit and margin. Import your workbook once; export it back with your formulas. Commission shows to the owner only."
 
 [[part]]
 id = "ext.brief"
@@ -84,3 +90,15 @@ id = "ext.brief.board"
 label = "Morning Brief"
 part = "ext.brief"
 purpose = "Built from today's quotes, invoices, purchase orders and jobs. Open any line to act on it."
+
+[[part]]
+id = "ext.import"
+label = "Import"
+# Agreement module 1.5: bring quotes and vendors in from the owner's old systems with her own OpenAI account, names hidden first (L2.1, L2.2).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.import.board"
+label = "Import"
+part = "ext.import"
+purpose = "Your OpenAI key and model, and reading an old quote or a vendor's purchase order into a draft quote or your vendors. Names, emails, phones and addresses are hidden before anything leaves this computer."

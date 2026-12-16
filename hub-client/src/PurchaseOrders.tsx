@@ -6,6 +6,21 @@ import { Button, CopyOverlay, PageSummary, Select, TextInput, day, extCall, mone
 type PoRow = { id: number; number: string; invoiceId: number; invoiceNumber: string; vendor: string; status: string; cost: number };
 type Board = { invoices: { id: number; number: string; title: string; status: string }[]; vendors: string[]; statuses: string[]; purchaseOrders: PoRow[] };
 type InvoiceLines = { id: number; number: string; title: string; lines: { label: string; qty: number; unitCost: number }[]; purchaseOrders: PoRow[] };
+export type Vendor = {
+  name: string;
+  address: string;
+  phone: string;
+  phone2: string;
+  email: string;
+  customerNo: string;
+  shipVia: string;
+  fob: string;
+  shippingTerms: string;
+  payment: string;
+  notes: string;
+};
+export type Party = { attn: string; name: string; address: string; phone: string; email: string };
+export type PoLine = { label: string; qty: number; unitCost: number; itemNo: string; description: string };
 export type PurchaseOrder = {
   id: number;
   number: string;
@@ -14,43 +29,257 @@ export type PurchaseOrder = {
   status: string;
   shipTo: string;
   notes: string;
-  lines: { label: string; qty: number; unitCost: number }[];
+  lines: PoLine[];
   cost: number;
   createdAt: number;
+  shipVia: string;
+  fob: string;
+  shippingTerms: string;
+  payment: string;
+  deliveryDate: string;
+  remarks: string;
+  tax: number;
+  shipping: number;
+  other: number;
+  total: number;
+  authorizedBy: string;
+  vendorDetail: Vendor;
+  billTo?: Party;
 };
 
-export function PoCopyView({ po }: { po: PurchaseOrder }) {
+function PartyBlock({ title, party, override }: { title: string; party?: Party; override?: string }) {
   return (
-    <article className="print-area flex flex-col gap-4 bg-white p-8 text-ink">
-      <header className="flex flex-wrap justify-between gap-4 border-b border-navy pb-4">
-        <p className="text-xl font-semibold">Purchase order {po.number}</p>
-        <p>{day(po.createdAt)}</p>
-        <p className="w-full">To: {po.vendor}</p>
-        {po.shipTo && <p className="w-full">Ship to: {po.shipTo}</p>}
+    <div>
+      <p className="bg-navy px-2 py-1 text-xs font-semibold uppercase tracking-wide text-white">{title}</p>
+      <div className="px-2 py-1">
+        {override ? (
+          <p className="whitespace-pre-line">{override}</p>
+        ) : (
+          party && (
+            <>
+              {party.attn && <p>ATTN: {party.attn}</p>}
+              <p>{party.name}</p>
+              {party.address && <p className="whitespace-pre-line">{party.address}</p>}
+              {party.phone && <p>{party.phone}</p>}
+              {party.email && <p>{party.email}</p>}
+            </>
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Her purchase order layout (PO B290): vendor, date and number, Bill To and Ship To, the terms row,
+ * items with their description lines, totals, remarks, and the authorized signature. Cost only. */
+export function PoCopyView({ po }: { po: PurchaseOrder }) {
+  const vendor = po.vendorDetail;
+  const terms = [
+    ["Ship via", po.shipVia],
+    ["FOB", po.fob],
+    ["Shipping terms", po.shippingTerms],
+    ["Payment", po.payment],
+    ["Delivery date", po.deliveryDate],
+  ];
+  return (
+    <article className="print-area flex flex-col gap-4 bg-white p-8 text-sm text-ink">
+      <header className="flex justify-between gap-4">
+        <div>
+          <p className="mb-2 text-2xl font-bold tracking-wide text-navy">PURCHASE ORDER</p>
+          <p className="font-semibold">{vendor.name || po.vendor}</p>
+          {vendor.address && <p className="whitespace-pre-line">{vendor.address}</p>}
+          {vendor.phone && <p>{vendor.phone}</p>}
+          {vendor.phone2 && <p>{vendor.phone2}</p>}
+          {vendor.email && <p>{vendor.email}</p>}
+        </div>
+        <div className="w-48 text-right">
+          <p className="text-xs uppercase text-slate">Date</p>
+          <p>{day(po.createdAt)}</p>
+          <p className="mt-1 text-xs uppercase text-slate">Purchase order no.</p>
+          <p className="font-semibold">{po.number}</p>
+          {vendor.customerNo && (
+            <>
+              <p className="mt-1 text-xs uppercase text-slate">Customer no.</p>
+              <p>{vendor.customerNo}</p>
+            </>
+          )}
+        </div>
       </header>
+      <div className="grid grid-cols-2 gap-6">
+        <PartyBlock title="Bill to" party={po.billTo} />
+        <PartyBlock title="Ship to" party={po.billTo} override={po.shipTo || undefined} />
+      </div>
+      <table className="w-full table-fixed text-center">
+        <thead>
+          <tr className="bg-navy text-xs uppercase text-white">
+            {terms.map(([label]) => (
+              <th key={label} className="px-1 py-1">{label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr className="border-b border-slate/40">
+            {terms.map(([label, value]) => (
+              <td key={label} className="px-1 py-1">{value}</td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
       <table className="w-full text-left">
         <thead>
-          <tr className="border-b border-slate/40">
-            <th>Item</th>
-            <th className="text-right">Qty</th>
-            <th className="text-right">Cost each</th>
-            <th className="text-right">Amount</th>
+          <tr className="bg-navy text-xs uppercase text-white">
+            <th className="px-1 py-1">Item no.</th>
+            <th className="px-1 py-1">Description</th>
+            <th className="px-1 py-1 text-right">Qty</th>
+            <th className="px-1 py-1 text-right">Unit price</th>
+            <th className="px-1 py-1 text-right">Total</th>
           </tr>
         </thead>
         <tbody>
           {po.lines.map((line, index) => (
-            <tr key={index} className="border-b border-slate/20">
-              <td>{line.label}</td>
-              <td className="text-right">{line.qty}</td>
-              <td className="text-right">{money(line.unitCost)}</td>
-              <td className="text-right">{money(line.unitCost * line.qty)}</td>
+            <tr key={index} className="border-b border-slate/20 align-top">
+              <td className="px-1 py-1">{line.itemNo}</td>
+              <td className="px-1 py-1">
+                <p>{line.label}</p>
+                {line.description && <p className="whitespace-pre-line">{line.description}</p>}
+              </td>
+              <td className="px-1 py-1 text-right">{line.qty}</td>
+              <td className="px-1 py-1 text-right">{money(line.unitCost)}</td>
+              <td className="px-1 py-1 text-right">{money(line.unitCost * line.qty)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="ml-auto font-semibold">Total {money(po.cost)}</p>
-      {po.notes && <p>{po.notes}</p>}
+      <div className="flex justify-between gap-6">
+        <div className="flex-1">
+          {po.remarks && (
+            <p>
+              <span className="font-semibold">Remarks / Instructions: </span>
+              {po.remarks}
+            </p>
+          )}
+          {po.notes && <p className="mt-1 whitespace-pre-line">{po.notes}</p>}
+        </div>
+        <div className="flex w-64 flex-col gap-1">
+          {[
+            ["Subtotal", po.cost],
+            ["Tax", po.tax],
+            ["Shipping / handling", po.shipping],
+            ["Other", po.other],
+          ].map(([label, value]) => (
+            <p key={label as string} className="flex justify-between">
+              <span className="uppercase text-slate">{label}</span>
+              <span>{money(value as number)}</span>
+            </p>
+          ))}
+          <p className="flex justify-between border-t border-navy pt-1 font-semibold">
+            <span>TOTAL</span>
+            <span>{money(po.total)}</span>
+          </p>
+        </div>
+      </div>
+      <p className="text-center font-semibold">THANK YOU</p>
+      <div className="flex justify-between border-t border-slate/40 pt-2">
+        <p>
+          <span className="text-slate">Date </span>
+          {day(po.createdAt)}
+        </p>
+        <p>
+          <span className="text-slate">Authorized signature </span>
+          {po.authorizedBy}
+        </p>
+      </div>
+      {po.billTo && (po.billTo.phone || po.billTo.email) && (
+        <p className="text-center text-xs text-slate">
+          For questions concerning this purchase order, please contact {[po.billTo.attn, po.billTo.phone, po.billTo.email].filter(Boolean).join(", ")}.
+        </p>
+      )}
     </article>
+  );
+}
+
+/** What a person sets before the order goes out, and the vendor's lines for next time. */
+export function PoDetailsForm({ po, onSave, onSaveVendor }: { po: PurchaseOrder; onSave: (header: Record<string, unknown>) => void; onSaveVendor: (vendor: Vendor) => void }) {
+  const [header, setHeader] = useState({
+    shipTo: po.shipTo,
+    shipVia: po.shipVia,
+    fob: po.fob,
+    shippingTerms: po.shippingTerms,
+    payment: po.payment,
+    deliveryDate: po.deliveryDate,
+    remarks: po.remarks,
+    notes: po.notes,
+    tax: String(po.tax),
+    shipping: String(po.shipping),
+    other: String(po.other),
+    authorizedBy: po.authorizedBy,
+  });
+  const [lines, setLines] = useState(po.lines.map((line) => ({ itemNo: line.itemNo, description: line.description })));
+  const [vendor, setVendor] = useState<Vendor>({ ...po.vendorDetail, name: po.vendorDetail.name || po.vendor });
+  const field = (key: keyof typeof header, label: string) => <TextInput label={label} value={header[key]} onChange={(event) => setHeader({ ...header, [key]: event.target.value })} />;
+  const vendorField = (key: keyof Vendor, label: string) => <TextInput label={label} value={vendor[key]} onChange={(event) => setVendor({ ...vendor, [key]: event.target.value })} />;
+  return (
+    <section className="no-print mx-auto mb-4 flex max-w-4xl flex-col gap-3 rounded-lg border border-slate/30 bg-white p-4">
+      <details open={!po.vendorDetail.address}>
+        <summary className="cursor-pointer font-semibold text-navy">Vendor details for {vendor.name}</summary>
+        <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-3">
+          <label className="flex flex-col text-sm md:col-span-3">
+            <span className="text-slate">Address</span>
+            <textarea aria-label="Vendor address" rows={2} className="border border-slate/50 px-2 py-1" value={vendor.address} onChange={(event) => setVendor({ ...vendor, address: event.target.value })} />
+          </label>
+          {vendorField("phone", "Phone")}
+          {vendorField("phone2", "Second phone")}
+          {vendorField("email", "Email")}
+          {vendorField("customerNo", "Your customer no. with them")}
+          {vendorField("shipVia", "Ship via, usually")}
+          {vendorField("fob", "FOB, usually")}
+          {vendorField("shippingTerms", "Shipping terms, usually")}
+          {vendorField("payment", "Payment, usually")}
+        </div>
+        <Button variant="secondary" onClick={() => onSaveVendor(vendor)}>
+          Save vendor details
+        </Button>
+      </details>
+      <h2 className="font-semibold text-navy">This order</h2>
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+        {field("shipVia", "Ship via")}
+        {field("fob", "FOB")}
+        {field("shippingTerms", "Shipping terms")}
+        {field("payment", "Payment")}
+        {field("deliveryDate", "Delivery date (YYYY-MM-DD or ASAP)")}
+        {field("authorizedBy", "Authorized signature")}
+        {field("tax", "Tax")}
+        {field("shipping", "Shipping / handling")}
+        {field("other", "Other")}
+      </div>
+      <label className="flex flex-col text-sm">
+        <span className="text-slate">Ship to, when not your office</span>
+        <textarea aria-label="Ship to" rows={2} className="border border-slate/50 px-2 py-1" value={header.shipTo} onChange={(event) => setHeader({ ...header, shipTo: event.target.value })} />
+      </label>
+      {field("remarks", "Remarks / instructions")}
+      {po.lines.map((line, index) => (
+        <div key={index} className="grid grid-cols-1 gap-2 md:grid-cols-4">
+          <TextInput label={`Item no. for ${line.label}`} value={lines[index].itemNo} onChange={(event) => setLines(lines.map((row, at) => (at === index ? { ...row, itemNo: event.target.value } : row)))} />
+          <label className="flex flex-col text-sm md:col-span-3">
+            <span className="text-slate">Description lines for {line.label}</span>
+            <textarea
+              aria-label={`Description for ${line.label}`}
+              rows={2}
+              className="border border-slate/50 px-2 py-1"
+              value={lines[index].description}
+              onChange={(event) => setLines(lines.map((row, at) => (at === index ? { ...row, description: event.target.value } : row)))}
+            />
+          </label>
+        </div>
+      ))}
+      <Button
+        onClick={() =>
+          onSave({ ...header, tax: Number(header.tax || 0), shipping: Number(header.shipping || 0), other: Number(header.other || 0), lines })
+        }
+      >
+        Save this order
+      </Button>
+    </section>
   );
 }
 
@@ -135,6 +364,17 @@ export default function PurchaseOrders() {
 
   const overlay = po && (
     <CopyOverlay onClose={() => setPo(null)}>
+      <PoDetailsForm
+        key={`${po.id}-${po.vendorDetail.address}`}
+        po={po}
+        onSave={(header) => extCall<PurchaseOrder>("ext.orders.save", { id: po.id, header }).then(setPo).catch(fail)}
+        onSaveVendor={(vendor) =>
+          extCall("ext.orders.vendor_save", { vendor })
+            .then(() => extCall<PurchaseOrder>("ext.orders.get", { id: po.id }))
+            .then(setPo)
+            .catch(fail)
+        }
+      />
       <PoCopyView po={po} />
     </CopyOverlay>
   );

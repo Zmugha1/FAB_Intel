@@ -8,6 +8,8 @@ import { Presentations } from "./Presentations";
 import PurchaseOrders from "./PurchaseOrders";
 import { Production } from "./Production";
 import { Brief } from "./Brief";
+import { Tracker } from "./Tracker";
+import { Import } from "./Import";
 
 mountHub({
   pages: {
@@ -18,6 +20,8 @@ mountHub({
     "ext.orders.board": PurchaseOrders,
     "ext.production.board": Production,
     "ext.brief.board": Brief,
+    "ext.production.tracker": Tracker,
+    "ext.import.board": Import,
   },
   quoteLineSources: [
     { page: "ext.products.board", label: "Add from products", component: AddFromProducts },
@@ -37,6 +41,7 @@ mountHub({
         { id: "ext.orders.board", label: "Purchase Orders", code: "1.8" },
         { id: "invoices", label: "Invoices and Payments", code: "1.4" },
         { id: "ext.production.board", code: "1.13" },
+        { id: "ext.production.tracker", label: "Job Cost Tracker", code: "1.13" },
       ],
     },
     {
@@ -62,6 +67,7 @@ mountHub({
       items: [
         { id: "answers", label: "My FAB Intel" },
         { id: "users", label: "People" },
+        { id: "ext.import.board", label: "Import and OpenAI", code: "1.5" },
         { id: "documents" },
       ],
     },

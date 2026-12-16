@@ -15,6 +15,8 @@ import { Button } from "../.hub/crates/hub-app/src/kit";
 import { Select, TextInput } from "../.hub/crates/hub-app/src/kit";
 import { PageSummary } from "../.hub/crates/hub-app/src/kit";
 import { CopyOverlay, Letterhead, type DocBusiness } from "../.hub/crates/hub-app/src/kit";
+import { COST_CATEGORIES } from "./Tracker";
+import { ArtworkSection } from "./Artwork";
 
 // R33h. Production and delivery. One column per step, in the owner's own steps. A job is late
 // when its in-hands date has passed and nothing is delivered. Receiving counts every purchase
@@ -31,6 +33,7 @@ export type Card = {
   late: boolean;
   openPos: number;
   issues: number;
+  artwork?: "none" | "waiting" | "accepted";
   delivered: boolean;
   closed: boolean;
 };
@@ -178,7 +181,7 @@ export function JobDetail({
   onReceive: (poId: number, lines: { line: number; good: number; short: number; damaged: number }[], note: string, receivedOn: string) => void;
   onDeliver: (delivery: { deliveredOn: string; how: string; tracking: string; receivedBy: string; note: string }) => void;
   onDeliveryCopy: (id: number) => void;
-  onAddCost: (label: string, amount: number) => void;
+  onAddCost: (label: string, amount: number, category: string) => void;
   onClose: () => void;
   onBack: () => void;
 }) {
@@ -188,7 +191,7 @@ export function JobDetail({
   const [inHands, setInHands] = useState(card.inHands);
   const [receiving, setReceiving] = useState<number | null>(null);
   const [delivery, setDelivery] = useState({ deliveredOn: today(), how: deliveryHow[0] ?? "", tracking: "", receivedBy: "", note: "" });
-  const [extra, setExtra] = useState({ label: "", amount: "" });
+  const [extra, setExtra] = useState({ label: "", amount: "", category: "additional" });
   const open = !card.closed;
   return (
     <section className="flex max-w-5xl flex-col gap-3">
@@ -313,7 +316,14 @@ export function JobDetail({
         <div className="flex flex-wrap items-end gap-2">
           <TextInput label="Other cost, such as freight" value={extra.label} onChange={(event) => setExtra({ ...extra, label: event.target.value })} />
           <TextInput label="Cost amount" value={extra.amount} onChange={(event) => setExtra({ ...extra, amount: event.target.value })} />
-          <Button variant="secondary" onClick={() => onAddCost(extra.label, Number(extra.amount) || 0)}>
+          <Select label="Tracker column" value={extra.category} onChange={(event) => setExtra({ ...extra, category: event.target.value })}>
+            {COST_CATEGORIES.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.label}
+              </option>
+            ))}
+          </Select>
+          <Button variant="secondary" onClick={() => onAddCost(extra.label, Number(extra.amount) || 0, extra.category)}>
             Add cost
           </Button>
           <Button onClick={onClose}>Close the job</Button>
@@ -355,6 +365,8 @@ export function ProductionColumns({ board, onOpen }: { board: Board; onOpen: (id
                 {card.inHands && <p className={card.late ? "text-sm text-coral" : "text-sm"}>In hands {card.inHands}{card.late ? ", late" : ""}</p>}
                 {card.openPos > 0 && <p className="text-sm">{card.openPos} purchase order{card.openPos === 1 ? "" : "s"} not received</p>}
                 {card.issues > 0 && <p className="text-sm text-coral">{card.issues} receiving problem{card.issues === 1 ? "" : "s"}</p>}
+                {card.artwork === "waiting" && <p className="text-sm text-coral">Artwork waiting for acceptance</p>}
+                {card.artwork === "accepted" && <p className="text-sm">Artwork accepted</p>}
                 {card.delivered && <p className="text-sm">Delivered</p>}
                 {card.closed && <p className="text-sm">Closed</p>}
               </button>
@@ -401,7 +413,7 @@ export function Production() {
           onReceive={(poId, lines, note, receivedOn) => call<Job>("ext.production.receive", { poId, lines, note, receivedOn }).then(show).catch(fail)}
           onDeliver={(delivery) => call<Job>("ext.production.deliver", { id, delivery }).then(show).catch(fail)}
           onDeliveryCopy={(deliveryId) => call<DeliveryCopy>("ext.production.delivery_copy", { id: deliveryId }).then(setCopy).catch(fail)}
-          onAddCost={(label, amount) => call<Job>("ext.production.cost_add", { id, label, amount }).then(show).catch(fail)}
+          onAddCost={(label, amount, category) => call<Job>("ext.production.cost_add", { id, label, amount, category }).then(show).catch(fail)}
           onClose={() => call<Job>("ext.production.close", { id }).then(show).catch(fail)}
           onBack={() => {
             setJob(null);
@@ -409,6 +421,7 @@ export function Production() {
             load();
           }}
         />
+        <ArtworkSection invoiceId={id} />
         {overlay}
       </>
     );

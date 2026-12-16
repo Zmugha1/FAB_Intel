@@ -69,7 +69,7 @@ describe("Production", () => {
       deliveredOn: "2027-03-05", how: "hand delivered", tracking: "", receivedBy: "", note: "", items: [["SYNTHETIC polo", 48]],
     };
     render(<DeliveryCopyView copy={copy} />);
-    expect(screen.getByText("Delivery receipt INV-0001-D1")).toBeTruthy();
+    expect(screen.getByText("INV-0001-D1")).toBeTruthy();
     expect(screen.getByText("SYNTHETIC polo")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/\$|cost|price/i);
   });
