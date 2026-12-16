@@ -20,7 +20,7 @@ const LOCAL_MODEL_KEY: &str = "local.model";
 const VISION_MODEL_KEY: &str = "local.vision_model";
 /// A local vision model that reads handwriting and receipts. The owner may set another she has
 /// pulled into Ollama.
-pub const DEFAULT_VISION_MODEL: &str = "llama3.2-vision:11b";
+pub const DEFAULT_VISION_MODEL: &str = "qwen3-vl:8b";
 pub const DEFAULT_LOCAL_MODEL: &str = "llama3.1:8b";
 const MAX_PICTURE: usize = 15 * 1024 * 1024;
 
