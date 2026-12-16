@@ -12,3 +12,123 @@ id = "ext.pricing.quote_check"
 label = "Quote check"
 part = "ext.pricing"
 purpose = "Gross profit margin, holds, alerts and sales tax on one quote before it goes to the owner."
+
+[[part]]
+id = "ext.products"
+label = "Products"
+# Price breaks, minimums, sizes, colors and collections behind every quote (L2.1, L2.2).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.products.board"
+label = "Products"
+part = "ext.products"
+purpose = "Products with the supplier's price breaks, the minimum, sizes with upcharges, colors, and collections sold at one price. Supplier, item number and cost stay internal."
+
+[[part]]
+id = "ext.decoration"
+label = "Decoration"
+# The decorator's price list behind every decorated quote: run charges and every fee (L2.1, L2.2).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.decoration.board"
+label = "Decoration"
+part = "ext.decoration"
+purpose = "Decorators and their price lists: run charges by quantity and colors or stitches, setup, digitizing, color change, less than minimum, artwork and rush, each its own line."
+
+[[part]]
+id = "ext.presentations"
+label = "Presentations"
+# Ideas shown to a customer before a quote (L2.1).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.presentations.board"
+label = "Presentations"
+part = "ext.presentations"
+purpose = "Products picked for one customer with the price chosen for them, printed without supplier, item number or cost. Not a quote."
+
+[[part]]
+id = "ext.orders"
+label = "Purchase orders"
+# Sending the work to suppliers and decorators once an invoice is made (L2.1, L2.2).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.orders.board"
+label = "Purchase orders"
+part = "ext.orders"
+purpose = "One purchase order per vendor from an invoice, numbered after it, at cost, with its status from draft to received. A vendor never sees the customer's price."
+
+[[page]]
+id = "ext.orders.vendors"
+label = "Vendors"
+part = "ext.orders"
+purpose = "Your vendor directory in your own columns: contact, website, products, decoration type, US warehouse, ASI number, and the terms each purchase order starts from."
+
+[[part]]
+id = "ext.production"
+label = "Production"
+# Every invoiced job from proof to delivery, and what it really cost (L2.1, L2.2).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.production.board"
+label = "Production"
+part = "ext.production"
+purpose = "Every invoiced job on a board in your own steps, late jobs marked, receiving with good, short and damaged, delivery receipts without prices, and job cost at close."
+
+[[page]]
+id = "ext.production.tracker"
+label = "Job Cost Tracker"
+part = "ext.production"
+purpose = "Every job in your own job cost columns with net profit and margin. Import your workbook once; export it back with your formulas. Commission shows to the owner only."
+
+[[page]]
+id = "ext.production.shipping"
+label = "UPS Shipping"
+part = "ext.production"
+purpose = "Your UPS invoices, one line per tracking number, each charge on its job and counted as that job's Shipping Cost."
+
+[[part]]
+id = "ext.brief"
+label = "Morning Brief"
+# Agreement module 1.6: the day's quotes, approvals, unpaid invoices and jobs due, from the order workflow (L2.1, L2.2).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.brief.board"
+label = "Morning Brief"
+part = "ext.brief"
+purpose = "Built from today's quotes, invoices, purchase orders and jobs. Open any line to act on it."
+
+[[part]]
+id = "ext.import"
+label = "Import"
+# Agreement module 1.5: bring quotes and vendors in from the owner's old systems with her own OpenAI account, names hidden first (L2.1, L2.2).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.import.board"
+label = "Import"
+part = "ext.import"
+purpose = "The models FAB Intel uses and where each task runs. Private work, such as photos of your notes and receipts, stays on this computer with the local model. Old quotes, vendor orders and art use your OpenAI account, with names, emails, phones and addresses hidden first."
+
+[[part]]
+id = "ext.spend"
+label = "Expenses and payments owed"
+# Agreement payments module: business receipts read on this computer, what she paid personally until she is paid back, and one-time payments owed (L2.1, L2.2).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.spend.board"
+label = "Expenses and Payments Owed"
+part = "ext.spend"
+purpose = "Your business receipts with the photo read on this computer, what you paid personally until the business pays you back, and one-time payments owed with due dates."
+
+[[page]]
+id = "ext.spend.rules"
+label = "Terms and Service Contracts"
+part = "ext.spend"
+purpose = "Your terms with your own values (restocking fee, payment before delivery, contract notice and fee), printed on every sales order, and your monthly service contracts: when each bills and what ending one costs."

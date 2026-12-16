@@ -282,9 +282,25 @@ pub fn price_quote(quote: &Value) -> Result<Value, String> {
         "hold": result.suggestion == "hold",
         "reasoning": result.reasoning,
         "alerts": result.alerts,
-        "extras": [{ "label": format!("Sales tax, {place}"), "amount": result.tax }],
+        "extras": [{ "label": tax_label(&input.destination, place), "amount": result.tax }],
         "followUpInvoice": result.follow_up_invoice,
     }))
+}
+
+/// The tax line as her quoting tool prints it: the place and the rate, such as "Racine County (5.5%)".
+pub fn tax_label(destination: &str, place: &str) -> String {
+    let Some((_, _, rate)) = DESTINATIONS.iter().find(|(id, _, _)| *id == destination) else {
+        return "Sales tax".to_owned();
+    };
+    let short = match destination {
+        "milwaukee_county" => "Milwaukee County",
+        "elsewhere" => "Wisconsin",
+        "nonprofit" => "Tax exempt",
+        _ => place,
+    };
+    let percent = format!("{:.1}", rate * 100.0);
+    let percent = percent.trim_end_matches('0').trim_end_matches('.');
+    format!("{short} ({percent}%)")
 }
 
 pub fn run_price(_ctx: &hub_app_lib::extension::ExtCtx, quote: &Value) -> Result<Value, String> {
@@ -309,6 +325,19 @@ pub fn run_recent(ctx: &hub_app_lib::extension::ExtCtx, _input: &Value) -> Resul
 
 pub fn run_destinations(_ctx: &hub_app_lib::extension::ExtCtx, _input: &Value) -> Result<Value, String> {
     Ok(Value::Array(DESTINATIONS.iter().map(|(id, label, rate)| json!({ "id": id, "label": label, "rate": rate })).collect()))
+}
+
+#[cfg(test)]
+mod tax_label_tests {
+    use super::*;
+
+    #[test]
+    fn the_tax_line_names_the_place_and_rate() {
+        assert_eq!(tax_label("city_of_milwaukee", "City of Milwaukee"), "City of Milwaukee (7.9%)");
+        assert_eq!(tax_label("milwaukee_county", "Milwaukee County, outside the city"), "Milwaukee County (5.9%)");
+        assert_eq!(tax_label("elsewhere", "Elsewhere in Wisconsin"), "Wisconsin (5%)");
+        assert_eq!(tax_label("nonprofit", ""), "Tax exempt (0%)");
+    }
 }
 
 #[cfg(test)]

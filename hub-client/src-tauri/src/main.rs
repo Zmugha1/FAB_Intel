@@ -2,20 +2,135 @@
 // client's own name, screens and quote check through the extension contract.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod artwork;
+mod brief;
+mod cmd;
+mod decoration;
+mod hub;
+mod importer;
+mod presentations;
+mod money;
+mod orders;
 mod pricing;
+mod production;
+mod routes;
+mod rules;
+mod products;
+mod sheet;
+mod shipping;
+mod spend;
+mod tracker;
+mod vendors;
 
 use hub_app_lib::extension::{ExtCommand, ExtMigration, ExtPricing, Extension};
+
+/// Every FAB table change, in order. Never edit one that has shipped; add a new one.
+pub fn migrations() -> Vec<ExtMigration> {
+    vec![
+        ExtMigration { name: "001_quote_check", sql: pricing::MIGRATION },
+        ExtMigration { name: "002_products", sql: products::MIGRATION },
+        ExtMigration { name: "003_decoration", sql: decoration::MIGRATION },
+        ExtMigration { name: "004_presentations", sql: presentations::MIGRATION },
+        ExtMigration { name: "005_purchase_orders", sql: orders::MIGRATION },
+        ExtMigration { name: "006_production", sql: production::MIGRATION },
+        ExtMigration { name: "007_po_detail", sql: orders::DETAIL_MIGRATION },
+        ExtMigration { name: "008_job_tracker", sql: tracker::MIGRATION },
+        ExtMigration { name: "009_artwork", sql: artwork::MIGRATION },
+        ExtMigration { name: "010_vendor_directory", sql: vendors::MIGRATION },
+        ExtMigration { name: "011_expenses", sql: spend::MIGRATION },
+        ExtMigration { name: "012_ups_charges", sql: shipping::MIGRATION },
+        ExtMigration { name: "013_owner_rules", sql: rules::MIGRATION },
+    ]
+}
+
+macro_rules! cmd {
+    ($name:expr, $module:ident, $run:ident) => {
+        ExtCommand { name: $name, part: $module::PART, pages: &[$module::PAGE], run: $module::$run }
+    };
+    ($name:expr, $module:ident, $run:ident, $($page:expr),+) => {
+        ExtCommand { name: $name, part: $module::PART, pages: &[$module::PAGE, $($page),+], run: $module::$run }
+    };
+}
 
 fn extension() -> Extension {
     Extension {
         provider: "fab_intel",
-        parts: &[pricing::PART],
+        parts: &[pricing::PART, products::PART, decoration::PART, presentations::PART, orders::PART, production::PART, brief::PART, importer::PART, spend::PART],
         commands: vec![
             ExtCommand { name: "ext.pricing.check", part: pricing::PART, pages: &[pricing::PAGE], run: pricing::run_check },
             ExtCommand { name: "ext.pricing.recent", part: pricing::PART, pages: &[pricing::PAGE], run: pricing::run_recent },
             ExtCommand { name: "ext.pricing.destinations", part: pricing::PART, pages: &[pricing::PAGE], run: pricing::run_destinations },
+            cmd!("ext.products.board", products, run_board),
+            cmd!("ext.products.get", products, run_get),
+            cmd!("ext.products.save", products, run_save),
+            cmd!("ext.products.lines", products, run_lines),
+            cmd!("ext.products.collection_save", products, run_collection_save),
+            cmd!("ext.products.collection_lines", products, run_collection_lines),
+            cmd!("ext.decoration.board", decoration, run_board, products::PAGE),
+            cmd!("ext.decoration.save", decoration, run_save, products::PAGE),
+            cmd!("ext.decoration.lines", decoration, run_lines, products::PAGE),
+            cmd!("ext.presentations.board", presentations, run_board),
+            cmd!("ext.presentations.get", presentations, run_get),
+            cmd!("ext.presentations.save", presentations, run_save),
+            cmd!("ext.presentations.copy", presentations, run_copy),
+            cmd!("ext.orders.board", orders, run_board),
+            cmd!("ext.orders.invoice", orders, run_invoice),
+            cmd!("ext.orders.make", orders, run_make),
+            cmd!("ext.orders.get", orders, run_get),
+            cmd!("ext.orders.mark", orders, run_mark),
+            cmd!("ext.orders.approve", orders, run_approve),
+            ExtCommand { name: "ext.orders.sales_order", part: orders::PART, pages: &[orders::PAGE, production::PAGE], run: rules::run_sales_order },
+            cmd!("ext.orders.save", orders, run_save),
+            cmd!("ext.orders.vendor_save", orders, run_vendor_save),
+            cmd!("ext.orders.vendor", orders, run_vendor),
+            cmd!("ext.orders.vendor_list", vendors, run_board),
+            cmd!("ext.orders.vendor_edit", vendors, run_save),
+            cmd!("ext.orders.vendor_import", vendors, run_import),
+            cmd!("ext.orders.vendor_remove", vendors, run_remove),
+            cmd!("ext.production.board", production, run_board),
+            cmd!("ext.production.get", production, run_get),
+            cmd!("ext.production.move", production, run_move),
+            cmd!("ext.production.in_hands", production, run_in_hands),
+            cmd!("ext.production.receive", production, run_receive),
+            cmd!("ext.production.deliver", production, run_deliver),
+            cmd!("ext.production.delivery_copy", production, run_delivery_copy),
+            cmd!("ext.production.cost_add", production, run_cost_add),
+            cmd!("ext.production.close", production, run_close),
+            cmd!("ext.production.artwork", artwork, run_list),
+            cmd!("ext.production.artwork_add", artwork, run_add),
+            cmd!("ext.production.artwork_accept", artwork, run_accept),
+            cmd!("ext.production.artwork_form", artwork, run_form),
+            cmd!("ext.production.artwork_concept", artwork, run_concept),
+            cmd!("ext.production.artwork_text_save", artwork, run_text_save),
+            cmd!("ext.production.tracker", tracker, run_board),
+            cmd!("ext.production.shipping", shipping, run_board),
+            cmd!("ext.production.shipping_import", shipping, run_import),
+            cmd!("ext.production.shipping_assign", shipping, run_assign),
+            cmd!("ext.production.tracker_import", tracker, run_import),
+            cmd!("ext.production.tracker_export", tracker, run_export),
+            cmd!("ext.production.decoration_type", tracker, run_decoration_type),
+            cmd!("ext.brief.today", brief, run_today),
+            cmd!("ext.spend.board", spend, run_board),
+            cmd!("ext.spend.expense_save", spend, run_expense_save),
+            cmd!("ext.spend.receipt_read", spend, run_receipt_read),
+            cmd!("ext.spend.receipt", spend, run_receipt),
+            cmd!("ext.spend.expense_remove", spend, run_expense_remove),
+            cmd!("ext.spend.payable_save", spend, run_payable_save),
+            cmd!("ext.spend.payable_remove", spend, run_payable_remove),
+            cmd!("ext.spend.export", spend, run_export),
+            cmd!("ext.spend.rules", rules, run_board),
+            cmd!("ext.spend.terms_save", rules, run_terms_save),
+            cmd!("ext.spend.contract_save", rules, run_contract_save),
+            cmd!("ext.spend.contract_cancel", rules, run_contract_cancel),
+            cmd!("ext.spend.contract_billed", rules, run_contract_billed),
+            cmd!("ext.import.settings", importer, run_settings),
+            cmd!("ext.import.key_save", importer, run_key_save),
+            cmd!("ext.import.key_remove", importer, run_key_remove),
+            cmd!("ext.import.model_save", importer, run_model_save),
+            cmd!("ext.import.read", importer, run_read),
+            cmd!("ext.import.vendor_keep", importer, run_vendor_keep),
         ],
-        migrations: vec![ExtMigration { name: "001_quote_check", sql: pricing::MIGRATION }],
+        migrations: migrations(),
         // The Hub's Quotes page prices every quote with these rules when it goes for approval.
         pricing: Some(ExtPricing { part: pricing::PART, version: pricing::VERSION, fields: pricing::QUOTE_FIELDS, price: pricing::run_price }),
     }
