@@ -27,6 +27,8 @@ pub struct PoRow {
     pub vendor: String,
     pub status: String,
     pub cost: f64,
+    /// Who approved it to go to the vendor. Empty while it waits for the owner.
+    pub approved_by: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -132,6 +134,8 @@ pub struct PurchaseOrder {
     pub authorized_by: String,
     /// The vendor's directory entry, or an empty one with only the name.
     pub vendor_detail: Vendor,
+    /// Who approved it to go to the vendor. Empty while it waits for the owner.
+    pub approved_by: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
@@ -147,7 +151,7 @@ pub fn rows(conn: &Connection, invoice_id: Option<i64>) -> Result<Vec<PoRow>, St
     let mut statement = conn
         .prepare(
             "SELECT p.id, p.number, p.invoice_id, p.invoice_number, p.vendor, p.status, \
-             COALESCE((SELECT SUM(ROUND(l.qty * l.unit_cost_cents)) FROM ext_fab_po_line l WHERE l.po_id = p.id), 0) \
+             COALESCE((SELECT SUM(ROUND(l.qty * l.unit_cost_cents)) FROM ext_fab_po_line l WHERE l.po_id = p.id), 0), p.approved_by \
              FROM ext_fab_purchase_order p WHERE ?1 IS NULL OR p.invoice_id = ?1 ORDER BY p.id DESC",
         )
         .map_err(err)?;
@@ -161,6 +165,7 @@ pub fn rows(conn: &Connection, invoice_id: Option<i64>) -> Result<Vec<PoRow>, St
                 vendor: row.get(4)?,
                 status: row.get(5)?,
                 cost: dollars(row.get::<_, f64>(6)? as i64),
+                approved_by: row.get(7)?,
             })
         })
         .map_err(err)?;
@@ -283,6 +288,7 @@ pub fn get(conn: &Connection, id: i64) -> Result<PurchaseOrder, String> {
         total: dollars(cost_cents + tax + shipping + other),
         authorized_by,
         vendor_detail,
+        approved_by: conn.query_row("SELECT approved_by FROM ext_fab_purchase_order WHERE id = ?1", params![id], |row| row.get(0)).map_err(err)?,
     })
 }
 
@@ -422,6 +428,28 @@ pub fn mark(conn: &Connection, id: i64, status: &str, now: i64) -> Result<(), St
     Ok(())
 }
 
+/// Her rule, for now: every purchase order is approved by the owner before it goes to the vendor.
+/// Staff may draft; only the owner moves a purchase order past draft until it is approved, and an
+/// owner sending it approves it.
+pub fn mark_as(conn: &Connection, id: i64, status: &str, owner: bool, who: &str, now: i64) -> Result<(), String> {
+    let approved: String = conn.query_row("SELECT approved_by FROM ext_fab_purchase_order WHERE id = ?1", params![id], |row| row.get(0)).optional().map_err(err)?.ok_or("That purchase order is not in the list.")?;
+    if status != "draft" && approved.is_empty() {
+        if !owner {
+            return Err("This purchase order waits for the owner's approval before it goes to the vendor.".to_owned());
+        }
+        approve(conn, id, who, now)?;
+    }
+    mark(conn, id, status, now)
+}
+
+pub fn approve(conn: &Connection, id: i64, who: &str, now: i64) -> Result<(), String> {
+    let changed = conn.execute("UPDATE ext_fab_purchase_order SET approved_by = ?2, approved_at = ?3 WHERE id = ?1", params![id, who, now]).map_err(err)?;
+    if changed == 0 {
+        return Err("That purchase order is not in the list.".to_owned());
+    }
+    Ok(())
+}
+
 /// Supplier and decorator names already in FAB, offered when assigning lines.
 pub fn vendors(conn: &Connection) -> Result<Vec<String>, String> {
     let mut statement = conn
@@ -503,10 +531,29 @@ pub fn run_vendor_save(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     out(saved)
 }
 
+fn is_owner(ctx: &Ctx) -> bool {
+    let owner = ctx.config.map(|config| config.policy.approver_role.clone()).unwrap_or_else(|| "owner".to_owned());
+    ctx.user.as_ref().map_or(true, |user| user.role == owner)
+}
+
+fn person(ctx: &Ctx) -> String {
+    ctx.user.as_ref().map(|user| user.name.clone()).unwrap_or_else(|| "owner".to_owned())
+}
+
+pub fn run_approve(ctx: &Ctx, input: &Value) -> Result<Value, String> {
+    if !is_owner(ctx) {
+        return Err("Only the owner approves a purchase order.".to_owned());
+    }
+    let id: i64 = arg(input, "id")?;
+    approve(ctx.conn, id, &person(ctx), ctx.now)?;
+    ctx.audit("ext.orders.approve", &format!("po:{id}"), "approved")?;
+    out(get(ctx.conn, id)?)
+}
+
 pub fn run_mark(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     let id: i64 = arg(input, "id")?;
     let status: String = arg(input, "status")?;
-    mark(ctx.conn, id, &status, ctx.now)?;
+    mark_as(ctx.conn, id, &status, is_owner(ctx), &person(ctx), ctx.now)?;
     ctx.audit("ext.orders.mark", &format!("po:{id}"), &status)?;
     out(get(ctx.conn, id)?)
 }

@@ -17,6 +17,7 @@ import { PageSummary } from "../.hub/crates/hub-app/src/kit";
 import { CopyOverlay, Letterhead, type DocBusiness } from "../.hub/crates/hub-app/src/kit";
 import { COST_CATEGORIES } from "./Tracker";
 import { ArtworkSection } from "./Artwork";
+import { SalesOrderButton } from "./SalesOrder";
 
 // R33h. Production and delivery. One column per step, in the owner's own steps. A job is late
 // when its in-hands date has passed and nothing is delivered. Receiving counts every purchase
@@ -179,7 +180,7 @@ export function JobDetail({
   onMove: (stage: string, note: string) => void;
   onInHands: (date: string) => void;
   onReceive: (poId: number, lines: { line: number; good: number; short: number; damaged: number }[], note: string, receivedOn: string) => void;
-  onDeliver: (delivery: { deliveredOn: string; how: string; tracking: string; receivedBy: string; note: string }) => void;
+  onDeliver: (delivery: { deliveredOn: string; how: string; tracking: string; receivedBy: string; note: string }, release?: string) => void;
   onDeliveryCopy: (id: number) => void;
   onAddCost: (label: string, amount: number, category: string) => void;
   onClose: () => void;
@@ -191,6 +192,7 @@ export function JobDetail({
   const [inHands, setInHands] = useState(card.inHands);
   const [receiving, setReceiving] = useState<number | null>(null);
   const [delivery, setDelivery] = useState({ deliveredOn: today(), how: deliveryHow[0] ?? "", tracking: "", receivedBy: "", note: "" });
+  const [release, setRelease] = useState("");
   const [extra, setExtra] = useState({ label: "", amount: "", category: "additional" });
   const open = !card.closed;
   return (
@@ -282,7 +284,8 @@ export function JobDetail({
           </Select>
           <TextInput label="Tracking" value={delivery.tracking} onChange={(event) => setDelivery({ ...delivery, tracking: event.target.value })} />
           <TextInput label="Received by" value={delivery.receivedBy} onChange={(event) => setDelivery({ ...delivery, receivedBy: event.target.value })} />
-          <Button variant="secondary" onClick={() => onDeliver(delivery)}>
+          <TextInput label="Release before payment (owner): reason" value={release} onChange={(event) => setRelease(event.target.value)} />
+          <Button variant="secondary" onClick={() => onDeliver(delivery, release)}>
             Record delivery
           </Button>
         </div>
@@ -411,7 +414,7 @@ export function Production() {
           onMove={(stage, note) => call<Job>("ext.production.move", { id, stage, note }).then(show).catch(fail)}
           onInHands={(date) => call<Job>("ext.production.in_hands", { id, date }).then(show).catch(fail)}
           onReceive={(poId, lines, note, receivedOn) => call<Job>("ext.production.receive", { poId, lines, note, receivedOn }).then(show).catch(fail)}
-          onDeliver={(delivery) => call<Job>("ext.production.deliver", { id, delivery }).then(show).catch(fail)}
+          onDeliver={(delivery, release) => call<Job>("ext.production.deliver", { id, delivery, release: release ?? "" }).then(show).catch(fail)}
           onDeliveryCopy={(deliveryId) => call<DeliveryCopy>("ext.production.delivery_copy", { id: deliveryId }).then(setCopy).catch(fail)}
           onAddCost={(label, amount, category) => call<Job>("ext.production.cost_add", { id, label, amount, category }).then(show).catch(fail)}
           onClose={() => call<Job>("ext.production.close", { id }).then(show).catch(fail)}
@@ -421,6 +424,7 @@ export function Production() {
             load();
           }}
         />
+        <SalesOrderButton invoiceId={id} />
         <ArtworkSection invoiceId={id} />
         {overlay}
       </>

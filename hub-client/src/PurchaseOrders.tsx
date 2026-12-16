@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button, CopyOverlay, LetterheadImage, PageSummary, Select, TextInput, day, extCall, money, type DocBusiness } from "../.hub/crates/hub-app/src/kit";
 
-type PoRow = { id: number; number: string; invoiceId: number; invoiceNumber: string; vendor: string; status: string; cost: number };
+type PoRow = { id: number; number: string; invoiceId: number; invoiceNumber: string; vendor: string; status: string; cost: number; approvedBy?: string };
 type Board = { invoices: { id: number; number: string; title: string; status: string }[]; vendors: string[]; statuses: string[]; purchaseOrders: PoRow[] };
 type InvoiceLines = { id: number; number: string; title: string; lines: { label: string; qty: number; unitCost: number }[]; purchaseOrders: PoRow[] };
 export type Vendor = {
@@ -448,6 +448,7 @@ export default function PurchaseOrders() {
               <th>Vendor</th>
               <th>Cost</th>
               <th>Status</th>
+              <th>Approval</th>
             </tr>
           </thead>
           <tbody>
@@ -473,6 +474,18 @@ export default function PurchaseOrders() {
                       </option>
                     ))}
                   </select>
+                </td>
+                <td className="text-sm">
+                  {row.approvedBy ? (
+                    <span className="text-slate">Approved by {row.approvedBy}</span>
+                  ) : (
+                    <span className="flex items-center gap-2">
+                      <span className="text-coral">Waits for the owner's approval</span>
+                      <button type="button" className="text-navy underline" onClick={() => extCall("ext.orders.approve", { id: row.id }).then(load).catch(fail)}>
+                        Approve
+                      </button>
+                    </span>
+                  )}
                 </td>
               </tr>
             ))}

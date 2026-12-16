@@ -13,6 +13,7 @@ import { Import } from "./Import";
 import { Vendors } from "./Vendors";
 import { Spend } from "./Spend";
 import { Shipping } from "./Shipping";
+import { Rules } from "./Rules";
 
 mountHub({
   pages: {
@@ -28,6 +29,7 @@ mountHub({
     "ext.orders.vendors": Vendors,
     "ext.spend.board": Spend,
     "ext.production.shipping": Shipping,
+    "ext.spend.rules": Rules,
   },
   quoteLineSources: [
     { page: "ext.products.board", label: "Add from products", component: AddFromProducts },
@@ -47,6 +49,7 @@ mountHub({
         { id: "ext.orders.board", label: "Purchase Orders", code: "1.8" },
         { id: "invoices", label: "Invoices and Payments", code: "1.4" },
         { id: "ext.spend.board", label: "Expenses and Payments Owed", code: "1.12" },
+        { id: "ext.spend.rules", label: "Terms and Service Contracts", code: "1.12" },
         { id: "ext.production.board", code: "1.13" },
         { id: "ext.production.tracker", label: "Job Cost Tracker", code: "1.13" },
         { id: "ext.production.shipping", label: "UPS Shipping", code: "1.13" },

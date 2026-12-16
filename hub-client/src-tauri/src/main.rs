@@ -14,6 +14,7 @@ mod orders;
 mod pricing;
 mod production;
 mod routes;
+mod rules;
 mod products;
 mod sheet;
 mod shipping;
@@ -38,6 +39,7 @@ pub fn migrations() -> Vec<ExtMigration> {
         ExtMigration { name: "010_vendor_directory", sql: vendors::MIGRATION },
         ExtMigration { name: "011_expenses", sql: spend::MIGRATION },
         ExtMigration { name: "012_ups_charges", sql: shipping::MIGRATION },
+        ExtMigration { name: "013_owner_rules", sql: rules::MIGRATION },
     ]
 }
 
@@ -76,6 +78,8 @@ fn extension() -> Extension {
             cmd!("ext.orders.make", orders, run_make),
             cmd!("ext.orders.get", orders, run_get),
             cmd!("ext.orders.mark", orders, run_mark),
+            cmd!("ext.orders.approve", orders, run_approve),
+            ExtCommand { name: "ext.orders.sales_order", part: orders::PART, pages: &[orders::PAGE, production::PAGE], run: rules::run_sales_order },
             cmd!("ext.orders.save", orders, run_save),
             cmd!("ext.orders.vendor_save", orders, run_vendor_save),
             cmd!("ext.orders.vendor", orders, run_vendor),
@@ -114,6 +118,11 @@ fn extension() -> Extension {
             cmd!("ext.spend.payable_save", spend, run_payable_save),
             cmd!("ext.spend.payable_remove", spend, run_payable_remove),
             cmd!("ext.spend.export", spend, run_export),
+            cmd!("ext.spend.rules", rules, run_board),
+            cmd!("ext.spend.terms_save", rules, run_terms_save),
+            cmd!("ext.spend.contract_save", rules, run_contract_save),
+            cmd!("ext.spend.contract_cancel", rules, run_contract_cancel),
+            cmd!("ext.spend.contract_billed", rules, run_contract_billed),
             cmd!("ext.import.settings", importer, run_settings),
             cmd!("ext.import.key_save", importer, run_key_save),
             cmd!("ext.import.key_remove", importer, run_key_remove),

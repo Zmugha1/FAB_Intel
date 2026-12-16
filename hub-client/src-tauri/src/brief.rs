@@ -119,17 +119,23 @@ pub fn build(conn: &Connection, hub: &dyn HubReads, approver: bool, today: &str,
     }
 
     let mut statement = conn
-        .prepare("SELECT number, vendor, status, updated_at FROM ext_fab_purchase_order WHERE status IN ('draft', 'sent', 'confirmed') ORDER BY id")
+        .prepare("SELECT number, vendor, status, updated_at, approved_by FROM ext_fab_purchase_order WHERE status IN ('draft', 'sent', 'confirmed') ORDER BY id")
         .map_err(|error| error.to_string())?;
-    let pos: Vec<(String, String, String, i64)> = statement
-        .query_map(params![], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))
+    let pos: Vec<(String, String, String, i64, String)> = statement
+        .query_map(params![], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)))
         .map_err(|error| error.to_string())?
         .collect::<Result<_, _>>()
         .map_err(|error| error.to_string())?;
     let pos_in_motion = pos.len();
-    for (number, vendor, status, updated_at) in &pos {
+    for (number, vendor, status, updated_at, approved_by) in &pos {
         let days = (now - updated_at).max(0) / DAY;
         match status.as_str() {
+            // Waiting for her approval: the owner sees "Approve" below; staff see it is waiting.
+            "draft" if approved_by.is_empty() => {
+                if !approver {
+                    items.push(Item { tone: "hold", title: format!("{number} waits for approval"), detail: format!("To {vendor}. The owner approves it before it is sent."), go: "ext.orders.board" });
+                }
+            }
             "draft" => items.push(Item { tone: "hold", title: format!("Send {number} to {vendor}"), detail: "Still a draft. Nothing has gone to the vendor.".to_owned(), go: "ext.orders.board" }),
             "sent" => items.push(Item { tone: "hold", title: format!("Confirm {number} with {vendor}"), detail: format!("Sent {} ago, not confirmed yet.", plural(days, "day")), go: "ext.orders.board" }),
             _ => {}
@@ -147,6 +153,15 @@ pub fn build(conn: &Connection, hub: &dyn HubReads, approver: bool, today: &str,
         }
     }
 
+    // Purchase orders waiting for her approval, and service contracts to bill this month.
+    if approver {
+        for po in crate::orders::rows(conn, None)?.into_iter().filter(|po| po.status == "draft" && po.approved_by.is_empty()) {
+            items.push(Item { tone: "hold", title: format!("Approve {} to {}", po.number, po.vendor), detail: format!("{} at cost. It goes to the vendor once you approve it.", money(po.cost)), go: "ext.orders.board" });
+        }
+        for contract in crate::rules::to_bill(conn, &today)? {
+            items.push(Item { tone: "hold", title: format!("Bill {}: {}", contract.customer, contract.service), detail: format!("{} for {}. Day {} of the month.", money(contract.monthly), &today[..7], contract.bill_day), go: "ext.spend.rules" });
+        }
+    }
     // Payments the business owes, due this week or overdue. The owner's own list.
     if approver {
         for (payable, overdue) in crate::spend::due_soon(conn, &today, 7)? {
@@ -161,6 +176,10 @@ pub fn build(conn: &Connection, hub: &dyn HubReads, approver: bool, today: &str,
 
 fn round(value: f64) -> f64 {
     (value * 100.0).round() / 100.0
+}
+
+pub fn money_text(value: f64) -> String {
+    money(value)
 }
 
 fn money(value: f64) -> String {

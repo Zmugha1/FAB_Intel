@@ -549,10 +549,32 @@ pub fn run_receive(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     view(ctx, input, invoice_id)
 }
 
+/// Her rule: customers pay in full before merchandise is delivered. A delivery on an invoice with a
+/// balance is held; the owner may release it with a reason, which is kept on the delivery.
+pub fn deliver_checked(conn: &Connection, hub: &dyn HubReads, invoice_id: i64, delivery: &Delivery, owner: bool, release: &str, who: &str, now: i64) -> Result<i64, String> {
+    let invoice = hub.invoice(invoice_id)?;
+    let unpaid = invoice.balance > 0.005;
+    if unpaid && release.trim().is_empty() {
+        return Err(format!("Held: {} still has {} to pay. Customers pay in full before delivery. The owner can release it with a reason.", invoice.number, crate::brief::money_text(invoice.balance)));
+    }
+    if unpaid && !owner {
+        return Err("Only the owner releases a delivery before the invoice is paid.".to_owned());
+    }
+    let id = deliver(conn, hub, invoice_id, delivery, who, now)?;
+    if unpaid {
+        conn.execute("UPDATE ext_fab_delivery SET released_unpaid = ?2 WHERE id = ?1", params![id, format!("{} by {who}", release.trim())]).map_err(err)?;
+        note(conn, invoice_id, "released before payment", release.trim(), who, now)?;
+    }
+    Ok(id)
+}
+
 pub fn run_deliver(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     let id: i64 = arg(input, "id")?;
     let delivery: Delivery = arg(input, "delivery")?;
-    let made = deliver(ctx.conn, ctx, id, &delivery, &who(ctx), ctx.now)?;
+    let release: String = opt(input, "release")?;
+    let owner_role = ctx.config.map(|config| config.policy.approver_role.clone()).unwrap_or_else(|| "owner".to_owned());
+    let owner = ctx.user.as_ref().map_or(true, |user| user.role == owner_role);
+    let made = deliver_checked(ctx.conn, ctx, id, &delivery, owner, &release, &who(ctx), ctx.now)?;
     ctx.audit("ext.production.deliver", &format!("delivery:{made}"), &delivery.how)?;
     view(ctx, input, id)
 }

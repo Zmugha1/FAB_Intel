@@ -126,3 +126,9 @@ id = "ext.spend.board"
 label = "Expenses and Payments Owed"
 part = "ext.spend"
 purpose = "Your business receipts with the photo read on this computer, what you paid personally until the business pays you back, and one-time payments owed with due dates."
+
+[[page]]
+id = "ext.spend.rules"
+label = "Terms and Service Contracts"
+part = "ext.spend"
+purpose = "Your terms with your own values (restocking fee, payment before delivery, contract notice and fee), printed on every sales order, and your monthly service contracts: when each bills and what ending one costs."
