@@ -72,3 +72,15 @@ id = "ext.production.board"
 label = "Production"
 part = "ext.production"
 purpose = "Every invoiced job on a board in the owner's own steps, late jobs marked, receiving with good, short and damaged, delivery receipts without prices, and job cost at close."
+
+[[part]]
+id = "ext.brief"
+label = "Morning Brief"
+# Agreement module 1.6: the day's quotes, approvals, unpaid invoices and jobs due, from the order workflow (L2.1, L2.2).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.brief.board"
+label = "Morning Brief"
+part = "ext.brief"
+purpose = "Built from today's quotes, invoices, purchase orders and jobs. Open any line to act on it."

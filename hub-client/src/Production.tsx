@@ -1,4 +1,15 @@
 import { extCall } from "../.hub/crates/hub-app/src/kit";
+
+/** Today on this computer, so late jobs follow local time. */
+export function localDay(at = new Date()): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+}
+
+/** A production command with today's local date added. */
+function call<T>(name: string, input: Record<string, unknown> = {}): Promise<T> {
+  return extCall<T>(name, { ...input, today: localDay() });
+}
 import { useEffect, useState } from "react";
 import { Button } from "../.hub/crates/hub-app/src/kit";
 import { Select, TextInput } from "../.hub/crates/hub-app/src/kit";
@@ -366,7 +377,7 @@ export function Production() {
     setJob(next);
   };
   function load() {
-    extCall<Board>("ext.production.board", { showClosed }).then(setBoard).catch(fail);
+    call<Board>("ext.production.board", { showClosed }).then(setBoard).catch(fail);
   }
   useEffect(load, [showClosed]);
 
@@ -385,13 +396,13 @@ export function Production() {
           job={job}
           deliveryHow={board.deliveryHow}
           error={error}
-          onMove={(stage, note) => extCall<Job>("ext.production.move", { id, stage, note }).then(show).catch(fail)}
-          onInHands={(date) => extCall<Job>("ext.production.in_hands", { id, date }).then(show).catch(fail)}
-          onReceive={(poId, lines, note, receivedOn) => extCall<Job>("ext.production.receive", { poId, lines, note, receivedOn }).then(show).catch(fail)}
-          onDeliver={(delivery) => extCall<Job>("ext.production.deliver", { id, delivery }).then(show).catch(fail)}
-          onDeliveryCopy={(deliveryId) => extCall<DeliveryCopy>("ext.production.delivery_copy", { id: deliveryId }).then(setCopy).catch(fail)}
-          onAddCost={(label, amount) => extCall<Job>("ext.production.cost_add", { id, label, amount }).then(show).catch(fail)}
-          onClose={() => extCall<Job>("ext.production.close", { id }).then(show).catch(fail)}
+          onMove={(stage, note) => call<Job>("ext.production.move", { id, stage, note }).then(show).catch(fail)}
+          onInHands={(date) => call<Job>("ext.production.in_hands", { id, date }).then(show).catch(fail)}
+          onReceive={(poId, lines, note, receivedOn) => call<Job>("ext.production.receive", { poId, lines, note, receivedOn }).then(show).catch(fail)}
+          onDeliver={(delivery) => call<Job>("ext.production.deliver", { id, delivery }).then(show).catch(fail)}
+          onDeliveryCopy={(deliveryId) => call<DeliveryCopy>("ext.production.delivery_copy", { id: deliveryId }).then(setCopy).catch(fail)}
+          onAddCost={(label, amount) => call<Job>("ext.production.cost_add", { id, label, amount }).then(show).catch(fail)}
+          onClose={() => call<Job>("ext.production.close", { id }).then(show).catch(fail)}
           onBack={() => {
             setJob(null);
             setError("");
@@ -419,7 +430,7 @@ export function Production() {
         <input type="checkbox" checked={showClosed} onChange={(event) => setShowClosed(event.target.checked)} />
         Show closed jobs
       </label>
-      {board && (cards.length === 0 ? <p>No jobs yet. A won quote becomes an invoice, and the invoice becomes a job here.</p> : <ProductionColumns board={board} onOpen={(id) => extCall<Job>("ext.production.get", { id }).then(show).catch(fail)} />)}
+      {board && (cards.length === 0 ? <p>No jobs yet. A won quote becomes an invoice, and the invoice becomes a job here.</p> : <ProductionColumns board={board} onOpen={(id) => call<Job>("ext.production.get", { id }).then(show).catch(fail)} />)}
       {overlay}
     </div>
   );

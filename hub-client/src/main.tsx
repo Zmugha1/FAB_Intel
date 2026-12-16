@@ -7,6 +7,7 @@ import { AddDecoration, DecorationPage } from "./Decoration";
 import { Presentations } from "./Presentations";
 import PurchaseOrders from "./PurchaseOrders";
 import { Production } from "./Production";
+import { Brief } from "./Brief";
 
 mountHub({
   pages: {
@@ -16,23 +17,72 @@ mountHub({
     "ext.presentations.board": Presentations,
     "ext.orders.board": PurchaseOrders,
     "ext.production.board": Production,
+    "ext.brief.board": Brief,
   },
   quoteLineSources: [
     { page: "ext.products.board", label: "Add from products", component: AddFromProducts },
     { page: "ext.decoration.board", label: "Add decoration", component: AddDecoration },
   ],
-  // The menu in the order of the agreement's Schedule A and the owner's own order of work
-  // (STZ 7.1): customer, presentation, quote, invoice, purchase orders, production.
+  // The layout of the FAB Intel demo the owner saw: Run the business, then her price lists, then
+  // what every Hub build has. Codes are the module numbers in the agreement's Schedule A.
   // The Hub still hides any page whose part is off or that the role may not open.
   menu: [
-    { label: "", items: ["home"] },
     {
-      label: "Orders",
-      items: ["customers", "ext.presentations.board", "quotes", "invoices", "ext.orders.board", "ext.production.board"],
+      label: "Run the business",
+      items: [
+        { id: "ext.brief.board", code: "1.6" },
+        { id: "customers", label: "Contacts and Clients", code: "1.2" },
+        { id: "ext.presentations.board", code: "1.10" },
+        { id: "quotes", code: "1.3" },
+        { id: "ext.orders.board", label: "Purchase Orders", code: "1.8" },
+        { id: "invoices", label: "Invoices and Payments", code: "1.4" },
+        { id: "ext.production.board", code: "1.13" },
+      ],
     },
-    { label: "Price lists", items: ["ext.products.board", "ext.decoration.board", "ext.pricing.quote_check"] },
-    { label: "Results", items: ["dashboard", "roi"] },
-    { label: "Ask and approve", items: ["review", "agents", "desk", "search", "wiki"] },
-    { label: "Set up", items: ["answers", "documents"] },
+    {
+      label: "Price lists",
+      items: [
+        { id: "ext.products.board" },
+        { id: "ext.decoration.board", code: "1.9" },
+        { id: "ext.pricing.quote_check" },
+      ],
+    },
+    {
+      label: "Every Hub build",
+      items: [
+        { id: "roi", label: "ROI", code: "1.7" },
+        { id: "dashboard" },
+        { id: "desk", label: "Private Assistant" },
+        { id: "wiki", label: "Knowledge Wiki" },
+        { id: "review", label: "Review queue" },
+      ],
+    },
+    {
+      label: "Set up",
+      items: [
+        { id: "answers", label: "My FAB Intel" },
+        { id: "users", label: "People" },
+        { id: "documents" },
+      ],
+    },
   ],
+  look: {
+    // The palette from the demo: navy, red, orange and cream.
+    colors: {
+      navy: "#1E2A4A",
+      cream: "#FBF4E6",
+      ink: "#1A1A1A",
+      slate: "#5F6472",
+      teal: "#2A7F5F",
+      coral: "#A3201F",
+      accent: "#C1272D",
+      accent2: "#E8772E",
+      eyebrow: "#B8561A",
+    },
+    logo: "/drdata-logo.png",
+    menuOnly: true,
+    start: "ext.brief.board",
+    policySignedAtInstall: true,
+    support: "Dr. Data",
+  },
 });

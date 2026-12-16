@@ -347,7 +347,7 @@ pub fn add_cost(conn: &Connection, hub: &dyn HubReads, invoice_id: i64, label: &
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JobCost {
-    /// The lines of this invoice and its follow-ups at their price, before any discount and tax.
+    /// The lines of this invoice and its follow-ups at their price, less their discounts, before tax.
     pub price: f64,
     /// The cost the quote carried.
     pub priced_cost: f64,
@@ -366,12 +366,12 @@ fn line_sum(invoice: &ExtInvoice, price: bool) -> i64 {
 
 pub fn job_cost(conn: &Connection, hub: &dyn HubReads, invoice_id: i64) -> Result<JobCost, String> {
     let invoice = hub.invoice(invoice_id)?;
-    let mut price = line_sum(&invoice, true);
+    let mut price = line_sum(&invoice, true) - cents(invoice.discount);
     let mut priced_cost = line_sum(&invoice, false);
     for id in hub.invoice_ids()? {
         let follow = hub.invoice(id)?;
         if follow.parent_number.as_deref() == Some(invoice.number.as_str()) {
-            price += line_sum(&follow, true);
+            price += line_sum(&follow, true) - cents(follow.discount);
             priced_cost += line_sum(&follow, false);
         }
     }
@@ -478,15 +478,24 @@ fn who(ctx: &Ctx) -> String {
     ctx.user.as_ref().map(|user| user.id.clone()).unwrap_or_else(|| "owner".to_owned())
 }
 
-fn view(ctx: &Ctx, invoice_id: i64) -> Result<Value, String> {
-    out(job(ctx.conn, ctx, invoice_id, &today(ctx.now), ctx.now)?)
+/// The day on the person's own computer when the screen sends it, so late and overdue follow
+/// local time. Otherwise the day in UTC.
+pub fn local_today(input: &Value, now: i64) -> String {
+    match input.get("today").and_then(Value::as_str) {
+        Some(day) if looks_like_date(day) => day.to_owned(),
+        _ => today(now),
+    }
+}
+
+fn view(ctx: &Ctx, input: &Value, invoice_id: i64) -> Result<Value, String> {
+    out(job(ctx.conn, ctx, invoice_id, &local_today(input, ctx.now), ctx.now)?)
 }
 
 pub fn run_board(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     let show_closed: bool = opt(input, "showClosed")?;
     let answered = ctx.decision(STAGES_KEY)?.is_some_and(|answer| !answer.trim().is_empty());
     Ok(json!({
-        "cards": board(ctx.conn, ctx, show_closed, &today(ctx.now), ctx.now)?,
+        "cards": board(ctx.conn, ctx, show_closed, &local_today(input, ctx.now), ctx.now)?,
         "stages": stages(ctx)?,
         "deliveryHow": DELIVERY_HOW,
         "defaultStages": !answered,
@@ -494,7 +503,7 @@ pub fn run_board(ctx: &Ctx, input: &Value) -> Result<Value, String> {
 }
 
 pub fn run_get(ctx: &Ctx, input: &Value) -> Result<Value, String> {
-    view(ctx, arg(input, "id")?)
+    view(ctx, input, arg(input, "id")?)
 }
 
 pub fn run_move(ctx: &Ctx, input: &Value) -> Result<Value, String> {
@@ -503,14 +512,14 @@ pub fn run_move(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     let text: String = opt(input, "note")?;
     move_to(ctx.conn, ctx, id, &stage, &text, &who(ctx), ctx.now)?;
     ctx.audit("ext.production.move", &format!("invoice:{id}"), &stage)?;
-    view(ctx, id)
+    view(ctx, input, id)
 }
 
 pub fn run_in_hands(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     let id: i64 = arg(input, "id")?;
     let date: String = opt(input, "date")?;
     set_in_hands(ctx.conn, ctx, id, &date, &who(ctx), ctx.now)?;
-    view(ctx, id)
+    view(ctx, input, id)
 }
 
 pub fn run_receive(ctx: &Ctx, input: &Value) -> Result<Value, String> {
@@ -520,7 +529,7 @@ pub fn run_receive(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     let on: String = arg(input, "receivedOn")?;
     let invoice_id = receive(ctx.conn, ctx, po_id, &lines, &text, &on, &who(ctx), ctx.now)?;
     ctx.audit("ext.production.receive", &format!("po:{po_id}"), &on)?;
-    view(ctx, invoice_id)
+    view(ctx, input, invoice_id)
 }
 
 pub fn run_deliver(ctx: &Ctx, input: &Value) -> Result<Value, String> {
@@ -528,7 +537,7 @@ pub fn run_deliver(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     let delivery: Delivery = arg(input, "delivery")?;
     let made = deliver(ctx.conn, ctx, id, &delivery, &who(ctx), ctx.now)?;
     ctx.audit("ext.production.deliver", &format!("delivery:{made}"), &delivery.how)?;
-    view(ctx, id)
+    view(ctx, input, id)
 }
 
 pub fn run_delivery_copy(ctx: &Ctx, input: &Value) -> Result<Value, String> {
@@ -541,14 +550,14 @@ pub fn run_cost_add(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     let amount: f64 = arg(input, "amount")?;
     add_cost(ctx.conn, ctx, id, &label, amount, &who(ctx), ctx.now)?;
     ctx.audit("ext.production.cost_add", &format!("invoice:{id}"), &format!("{label} ${amount:.2}"))?;
-    view(ctx, id)
+    view(ctx, input, id)
 }
 
 pub fn run_close(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     let id: i64 = arg(input, "id")?;
     close(ctx.conn, ctx, id, &who(ctx), ctx.now)?;
     ctx.audit("ext.production.close", &format!("invoice:{id}"), "closed")?;
-    view(ctx, id)
+    view(ctx, input, id)
 }
 
 #[cfg(test)]

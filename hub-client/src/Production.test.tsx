@@ -74,3 +74,10 @@ describe("Production", () => {
     expect(document.body.textContent).not.toMatch(/\$|cost|price/i);
   });
 });
+
+describe("localDay", () => {
+  it("is the date on this computer", async () => {
+    const { localDay } = await import("./Production");
+    expect(localDay(new Date(2026, 11, 15, 21, 30))).toBe("2026-12-15");
+  });
+});

@@ -1,7 +1,7 @@
 //! What FAB reads from the Hub's own records, through the client context (contract 5c, 5e).
 //! A trait so tests can stand in a fake Hub.
 
-pub use hub_app_lib::extension::{ExtBusiness, ExtContact, ExtInvoice, ExtLine};
+pub use hub_app_lib::extension::{ExtBusiness, ExtContact, ExtInvoice, ExtLine, ExtQuote};
 
 pub trait HubReads {
     fn contact(&self, id: i64) -> Result<ExtContact, String>;
@@ -9,6 +9,8 @@ pub trait HubReads {
     fn invoice(&self, id: i64) -> Result<ExtInvoice, String>;
     fn invoice_ids(&self) -> Result<Vec<i64>, String>;
     fn decision(&self, key: &str) -> Result<Option<String>, String>;
+    fn quote(&self, id: i64) -> Result<ExtQuote, String>;
+    fn quote_ids(&self) -> Result<Vec<i64>, String>;
 }
 
 impl HubReads for hub_app_lib::extension::ExtCtx<'_> {
@@ -27,6 +29,12 @@ impl HubReads for hub_app_lib::extension::ExtCtx<'_> {
     fn decision(&self, key: &str) -> Result<Option<String>, String> {
         hub_app_lib::extension::ExtCtx::decision(self, key)
     }
+    fn quote(&self, id: i64) -> Result<ExtQuote, String> {
+        hub_app_lib::extension::ExtCtx::quote(self, id)
+    }
+    fn quote_ids(&self) -> Result<Vec<i64>, String> {
+        hub_app_lib::extension::ExtCtx::quote_ids(self)
+    }
 }
 
 #[cfg(test)]
@@ -39,6 +47,7 @@ pub mod fake {
     #[derive(Default)]
     pub struct FakeHub {
         pub invoices: Vec<ExtInvoice>,
+        pub quotes: Vec<ExtQuote>,
         pub answers: RefCell<HashMap<String, String>>,
     }
 
@@ -78,6 +87,24 @@ pub mod fake {
             paid: 0.0,
             balance: total,
             follow_ups: vec![],
+            discount: 0.0,
+            due_date: String::new(),
+        }
+    }
+
+    pub fn quote(id: i64, number: &str, status: &str, total: f64, sent_at: Option<i64>) -> ExtQuote {
+        ExtQuote {
+            id,
+            number: number.to_owned(),
+            title: "SYNTHETIC opening".to_owned(),
+            status: status.to_owned(),
+            contact_id: Some(1),
+            business_id: None,
+            lines: vec![],
+            subtotal: total,
+            discount: 0.0,
+            total,
+            sent_at,
         }
     }
 
@@ -96,6 +123,12 @@ pub mod fake {
         }
         fn decision(&self, key: &str) -> Result<Option<String>, String> {
             Ok(self.answers.borrow().get(key).cloned())
+        }
+        fn quote(&self, id: i64) -> Result<ExtQuote, String> {
+            self.quotes.iter().find(|quote| quote.id == id).cloned().ok_or_else(|| "That quote is not in the list.".to_owned())
+        }
+        fn quote_ids(&self) -> Result<Vec<i64>, String> {
+            Ok(self.quotes.iter().map(|quote| quote.id).collect())
         }
     }
 }

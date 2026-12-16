@@ -2,6 +2,7 @@
 // client's own name, screens and quote check through the extension contract.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod brief;
 mod cmd;
 mod decoration;
 mod hub;
@@ -38,7 +39,7 @@ macro_rules! cmd {
 fn extension() -> Extension {
     Extension {
         provider: "fab_intel",
-        parts: &[pricing::PART, products::PART, decoration::PART, presentations::PART, orders::PART, production::PART],
+        parts: &[pricing::PART, products::PART, decoration::PART, presentations::PART, orders::PART, production::PART, brief::PART],
         commands: vec![
             ExtCommand { name: "ext.pricing.check", part: pricing::PART, pages: &[pricing::PAGE], run: pricing::run_check },
             ExtCommand { name: "ext.pricing.recent", part: pricing::PART, pages: &[pricing::PAGE], run: pricing::run_recent },
@@ -70,6 +71,7 @@ fn extension() -> Extension {
             cmd!("ext.production.delivery_copy", production, run_delivery_copy),
             cmd!("ext.production.cost_add", production, run_cost_add),
             cmd!("ext.production.close", production, run_close),
+            cmd!("ext.brief.today", brief, run_today),
         ],
         migrations: migrations(),
         // The Hub's Quotes page prices every quote with these rules when it goes for approval.
