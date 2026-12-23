@@ -385,6 +385,31 @@ export function ProductionColumns({ board, onOpen }: { board: Board; onOpen: (id
   );
 }
 
+/** Her own production steps, in order. Jobs already on a step keep it. Only the owner can save. */
+export function StepsEditor({ stages, starting, onSave }: { stages: string[]; starting: boolean; onSave: (steps: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(stages.join(", "));
+  if (!editing) {
+    return (
+      <p className="text-sm text-slate">
+        Steps: {stages.join(", ")}.{starting ? " These are the starting steps." : ""}{" "}
+        <button type="button" className="text-navy underline" onClick={() => { setText(stages.join(", ")); setEditing(true); }}>
+          Edit steps
+        </button>
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <TextInput label="Your steps, in order, separated by commas" value={text} onChange={(event) => setText(event.target.value)} />
+      <Button onClick={() => { onSave(text); setEditing(false); }}>Save steps</Button>
+      <Button variant="secondary" onClick={() => setEditing(false)}>
+        Cancel
+      </Button>
+    </div>
+  );
+}
+
 export function Production() {
   const [showClosed, setShowClosed] = useState(false);
   const [board, setBoard] = useState<Board | null>(null);
@@ -447,7 +472,7 @@ export function Production() {
         todo="Open a job to move it, receive what came in, record the delivery and close it with its real cost."
         then="Every invoice from a won quote is a job here."
       />
-      {board?.defaultStages && <p className="text-sm text-slate">These steps are the starting set. Answer the question at the top of this page to use your own.</p>}
+      {board && <StepsEditor stages={board.stages} starting={board.defaultStages} onSave={(steps) => call<Board>("ext.production.stages_save", { steps, showClosed }).then(setBoard).catch(fail)} />}
       {error && <p className="text-coral">{error}</p>}
       <label className="flex items-center gap-2">
         <input type="checkbox" checked={showClosed} onChange={(event) => setShowClosed(event.target.checked)} />

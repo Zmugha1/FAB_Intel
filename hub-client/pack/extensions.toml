@@ -103,6 +103,12 @@ label = "Morning Brief"
 part = "ext.brief"
 purpose = "Built from today's quotes, invoices, purchase orders and jobs. Open any line to act on it."
 
+[[page]]
+id = "ext.brief.guide"
+label = "How to use FAB Intel"
+part = "ext.brief"
+purpose = "How FAB Intel runs your business, a job from start to finish, who sees what, where AI is used, your three databases, and what to do when something goes wrong."
+
 [[part]]
 id = "ext.import"
 label = "Import"

@@ -15,6 +15,8 @@ pub const MIGRATION: &str = include_str!("../migrations/006_production.sql");
 
 /// The owner answers this on the Production page (`[[decision]]` in her answers file, contract 5c).
 pub const STAGES_KEY: &str = "ext.production.stages";
+/// Her steps as she saved them on the Production page.
+pub const STAGES_SETTING: &str = "production.stages";
 /// Used until she answers. Shown with the question so she can replace it.
 pub const DEFAULT_STAGES: &[&str] = &["Art approval", "Ordered", "In production", "Received", "Delivered"];
 pub const DELIVERY_HOW: &[&str] = &["hand delivered", "shipped", "picked up"];
@@ -48,8 +50,13 @@ fn looks_like_date(text: &str) -> bool {
 }
 
 /// The owner's steps in order, or the starting set until she answers.
-pub fn stages(hub: &dyn HubReads) -> Result<Vec<String>, String> {
-    let answer = hub.decision(STAGES_KEY)?.unwrap_or_default();
+/// Her own steps saved on this page win; then her answer to the steps question; then the start set.
+pub fn stages(conn: &Connection, hub: &dyn HubReads) -> Result<Vec<String>, String> {
+    let saved: Option<String> = conn.query_row("SELECT value FROM ext_fab_setting WHERE key = ?1", params![STAGES_SETTING], |row| row.get(0)).optional().map_err(err)?;
+    let answer = match saved.filter(|text| !text.trim().is_empty()) {
+        Some(text) => text,
+        None => hub.decision(STAGES_KEY)?.unwrap_or_default(),
+    };
     let mut steps: Vec<String> = Vec::new();
     for step in answer.split(',').map(str::trim).filter(|step| !step.is_empty()) {
         if !steps.iter().any(|known| known.eq_ignore_ascii_case(step)) {
@@ -81,7 +88,7 @@ pub struct Card {
 }
 
 fn ensure(conn: &Connection, hub: &dyn HubReads, invoice_id: i64, now: i64) -> Result<(), String> {
-    let first = stages(hub)?.into_iter().next().unwrap_or_default();
+    let first = stages(conn, hub)?.into_iter().next().unwrap_or_default();
     conn.execute("INSERT OR IGNORE INTO ext_fab_job (invoice_id, stage, updated_at) VALUES (?1, ?2, ?3)", params![invoice_id, first, now]).map_err(err)?;
     Ok(())
 }
@@ -153,7 +160,7 @@ fn note(conn: &Connection, invoice_id: i64, action: &str, text: &str, who: &str,
 
 pub fn move_to(conn: &Connection, hub: &dyn HubReads, invoice_id: i64, stage: &str, text: &str, who: &str, now: i64) -> Result<(), String> {
     open_job(conn, hub, invoice_id, now)?;
-    let steps = stages(hub)?;
+    let steps = stages(conn, hub)?;
     let Some(step) = steps.iter().find(|step| step.as_str() == stage.trim()) else {
         return Err(format!("The steps are {}.", steps.join(", ")));
     };
@@ -478,7 +485,7 @@ pub fn job(conn: &Connection, hub: &dyn HubReads, invoice_id: i64, today: &str, 
         .map_err(err)?;
     Ok(Job {
         card: card(conn, hub, &invoice, today)?,
-        stages: stages(hub)?,
+        stages: stages(conn, hub)?,
         purchase_orders,
         deliveries: deliveries(conn, invoice_id)?,
         cost: job_cost(conn, hub, invoice_id)?,
@@ -510,13 +517,48 @@ fn view(ctx: &Ctx, input: &Value, invoice_id: i64) -> Result<Value, String> {
 
 pub fn run_board(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     let show_closed: bool = opt(input, "showClosed")?;
-    let answered = ctx.decision(STAGES_KEY)?.is_some_and(|answer| !answer.trim().is_empty());
+    let saved: Option<String> = ctx.conn.query_row("SELECT value FROM ext_fab_setting WHERE key = ?1", params![STAGES_SETTING], |row| row.get(0)).optional().map_err(err)?;
+    let answered = saved.is_some_and(|text| !text.trim().is_empty()) || ctx.decision(STAGES_KEY)?.is_some_and(|answer| !answer.trim().is_empty());
     Ok(json!({
         "cards": board(ctx.conn, ctx, show_closed, &local_today(input, ctx.now), ctx.now)?,
-        "stages": stages(ctx)?,
+        "stages": stages(ctx.conn, ctx)?,
         "deliveryHow": DELIVERY_HOW,
         "defaultStages": !answered,
     }))
+}
+
+/// The owner saves her own steps, in order, comma separated. Jobs already on a step keep it.
+pub fn save_stages(conn: &Connection, text: &str, who: &str, now: i64) -> Result<Vec<String>, String> {
+    let mut steps: Vec<String> = Vec::new();
+    for step in text.split([',', '\n']).map(str::trim).filter(|step| !step.is_empty()) {
+        if step.len() > 40 {
+            return Err(format!("{step} is long for a step name. Keep each under 40 characters."));
+        }
+        if !steps.iter().any(|known| known.eq_ignore_ascii_case(step)) {
+            steps.push(step.to_owned());
+        }
+    }
+    if steps.len() < 2 {
+        return Err("Give at least two steps, in order, separated by commas.".to_owned());
+    }
+    conn.execute(
+        "INSERT INTO ext_fab_setting (key, value, updated_by, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(key) DO UPDATE SET value = ?2, updated_by = ?3, updated_at = ?4",
+        params![STAGES_SETTING, steps.join(", "), who, now],
+    )
+    .map_err(err)?;
+    Ok(steps)
+}
+
+pub fn run_stages_save(ctx: &Ctx, input: &Value) -> Result<Value, String> {
+    let owner = ctx.config.map(|config| config.policy.approver_role.clone()).unwrap_or_else(|| "owner".to_owned());
+    if ctx.user.as_ref().is_some_and(|user| user.role != owner) {
+        return Err("The owner sets the production steps.".to_owned());
+    }
+    let text: String = arg(input, "steps")?;
+    let who = ctx.user.as_ref().map(|user| user.name.clone()).unwrap_or_else(|| "owner".to_owned());
+    let steps = save_stages(ctx.conn, &text, &who, ctx.now)?;
+    ctx.audit("ext.production.stages_save", "ext_fab_setting", &steps.join(", "))?;
+    run_board(ctx, input)
 }
 
 pub fn run_get(ctx: &Ctx, input: &Value) -> Result<Value, String> {
@@ -606,6 +648,7 @@ mod tests {
     use super::*;
     use crate::hub::fake::{invoice, line, FakeHub};
     use crate::orders::Assignment;
+    use crate::money::test_db;
 
     fn hub() -> FakeHub {
         let mut fee = line("Rush", 1.0, 0.0, 50.0);
@@ -628,9 +671,13 @@ mod tests {
     fn the_board_uses_her_steps_once_she_answers_and_skips_follow_ups() {
         let conn = crate::money::test_db();
         let hub = hub();
-        assert_eq!(stages(&hub).unwrap(), DEFAULT_STAGES);
+        assert_eq!(stages(&test_db(), &hub).unwrap(), DEFAULT_STAGES);
         hub.answers.borrow_mut().insert(STAGES_KEY.to_owned(), "Proof, Order blanks, Decorate, Deliver, Proof".to_owned());
-        assert_eq!(stages(&hub).unwrap(), vec!["Proof", "Order blanks", "Decorate", "Deliver"]);
+        assert_eq!(stages(&test_db(), &hub).unwrap(), vec!["Proof", "Order blanks", "Decorate", "Deliver"]);
+        let own = test_db();
+        assert!(save_stages(&own, "Only one", "o", 1).is_err());
+        assert_eq!(save_stages(&own, "Art, Order, Art, Decorate\nShip", "o", 1).unwrap(), vec!["Art", "Order", "Decorate", "Ship"]);
+        assert_eq!(stages(&own, &hub).unwrap(), vec!["Art", "Order", "Decorate", "Ship"], "her saved steps win over the answer");
         let cards = board(&conn, &hub, false, "2027-01-01", 1).unwrap();
         assert_eq!(cards.len(), 1, "the follow-up invoice is not its own job");
         assert_eq!((cards[0].stage.as_str(), cards[0].customer.as_str()), ("Proof", "SYNTHETIC Tap"));

@@ -13,7 +13,7 @@ use hub_app_lib::extension::{OutsideAsk, PiiKind, OPENAI_DEFAULT_MODEL, OPENAI_I
 
 pub const PART: &str = "ext.import";
 pub const PAGE: &str = "ext.import.board";
-const SECRET: &str = "openai";
+pub const SECRET: &str = "openai";
 const MODEL_KEY: &str = "openai.model";
 const IMAGE_MODEL_KEY: &str = "openai.image_model";
 const LOCAL_MODEL_KEY: &str = "local.model";

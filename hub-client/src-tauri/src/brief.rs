@@ -12,6 +12,7 @@ use crate::production;
 
 pub const PART: &str = "ext.brief";
 pub const PAGE: &str = "ext.brief.board";
+pub const GUIDE_PAGE: &str = "ext.brief.guide";
 
 const DAY: i64 = 86_400;
 
@@ -214,10 +215,24 @@ fn money(value: f64) -> String {
     format!("${grouped}.{:02}", cents % 100)
 }
 
+/// The How to use page: which version to show.
+pub fn run_guide(ctx: &Ctx, _input: &Value) -> Result<Value, String> {
+    let approver_role = ctx.config.map(|config| config.policy.approver_role.clone()).unwrap_or_else(|| "owner".to_owned());
+    let owner = ctx.user.as_ref().map_or(true, |user| user.role == approver_role);
+    Ok(serde_json::json!({ "owner": owner }))
+}
+
 pub fn run_today(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     let approver_role = ctx.config.map(|config| config.policy.approver_role.clone()).unwrap_or_else(|| "owner".to_owned());
     let approver = ctx.user.as_ref().map_or(true, |user| user.role == approver_role);
-    out(build(ctx.conn, ctx, approver, &production::local_today(input, ctx.now), ctx.now)?)
+    let mut brief = build(ctx.conn, ctx, approver, &production::local_today(input, ctx.now), ctx.now)?;
+    if approver {
+        let (last, good) = ctx.last_backup()?;
+        if let Some((title, detail)) = crate::checks::backup_warning(last.as_ref(), good, ctx.now) {
+            brief.items.insert(0, Item { tone: "warn", title, detail, go: "ext.connect.board" });
+        }
+    }
+    out(brief)
 }
 
 #[cfg(test)]

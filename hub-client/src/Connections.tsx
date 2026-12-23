@@ -190,10 +190,32 @@ export function NewFiles({ files, importAs, onImport, onSkip }: { files: FileRow
   );
 }
 
+export type Check = { step: string; ok: boolean; detail: string };
+
+/** Install day: each step FAB Intel can see for itself, passed or with what is missing. */
+export function InstallChecks({ checks }: { checks: Check[] }) {
+  const done = checks.filter((c) => c.ok).length;
+  return (
+    <details open={done < checks.length}>
+      <summary className="cursor-pointer text-lg font-semibold text-navy">
+        Install checks: {done} of {checks.length} done
+      </summary>
+      <ul className="mt-2 flex flex-col gap-1 text-sm">
+        {checks.map((c) => (
+          <li key={c.step} className={c.ok ? "" : "text-coral"}>
+            {c.ok ? "Done" : "To do"}: <span className="font-medium">{c.step}</span>. {c.detail}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 export function Connections() {
   const [board, setBoard] = useState<Board | null>(null);
   const [files, setFiles] = useState<{ files: FileRow[]; importAs: string[] }>({ files: [], importAs: [] });
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [checks, setChecks] = useState<Check[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const fail = (reason: unknown) => setError(String(reason));
@@ -204,6 +226,9 @@ export function Connections() {
     if (next.result) setMessage(next.result.text);
     if (next.results) setMessage(next.results.map((r) => `${r.label}: ${r.text}`).join(" "));
     void loadFiles();
+    extCall<{ checks: Check[] }>("ext.connect.checks")
+      .then((r) => setChecks(r.checks))
+      .catch(() => undefined);
   };
   useEffect(() => {
     extCall<Board>("ext.connect.board").then(take).catch(fail);
@@ -231,6 +256,7 @@ export function Connections() {
         <Button onClick={() => setDraft({ kind: "email", label: "", settings: {}, secret: "" })}>Add a connection</Button>
         <Button onClick={() => extCall<Board>("ext.connect.sync").then(take).catch(fail)}>Sync everything now</Button>
       </div>
+      {checks.length > 0 && <InstallChecks checks={checks} />}
       {message && <p className="text-sm text-slate">{message}</p>}
       {error && <p className="text-coral">{error}</p>}
       {draft && board && <ConnectionForm draft={draft} presets={board.presets} onChange={setDraft} onSave={save} onCancel={() => setDraft(null)} />}

@@ -17,6 +17,9 @@ import { Rules } from "./Rules";
 import { Connections } from "./Connections";
 import { MailPage } from "./Mail";
 import { CardPayments } from "./CardPayments";
+import { Guide } from "./Guide";
+import { HELP } from "./help";
+import pkg from "../package.json";
 
 mountHub({
   pages: {
@@ -36,6 +39,7 @@ mountHub({
     "ext.connect.board": Connections,
     "ext.connect.mail": MailPage,
     "ext.connect.payments": CardPayments,
+    "ext.brief.guide": Guide,
   },
   quoteLineSources: [
     { page: "ext.products.board", label: "Add from products", component: AddFromProducts },
@@ -85,6 +89,7 @@ mountHub({
     {
       label: "Set up",
       items: [
+        { id: "ext.brief.guide", label: "How to use FAB Intel" },
         { id: "answers", label: "My FAB Intel" },
         { id: "users", label: "People" },
         { id: "ext.import.board", label: "Import and OpenAI" },
@@ -110,5 +115,7 @@ mountHub({
     start: "ext.brief.board",
     policySignedAtInstall: true,
     support: "Dr. Data",
+    product: { name: "FAB Intel", version: pkg.version },
+    help: HELP,
   },
 });

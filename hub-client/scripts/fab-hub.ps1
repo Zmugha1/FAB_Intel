@@ -109,6 +109,15 @@ if ($Fresh -or -not (Test-Path $settings)) {
     Write-Host "The app keeps the setup it last opened. Use -Fresh to point it here again."
 }
 
+if ($Answers -and -not $Build -and -not $NoRun) {
+    Step "4b. Load her answers into the app (My FAB Intel)"
+    cargo build --quiet --manifest-path (Join-Path $root "src-tauri\Cargo.toml")
+    if ($LASTEXITCODE -ne 0) { Write-Host "The app did not build." -ForegroundColor Red; exit 1 }
+    $app = Join-Path $root "src-tauri\target\debug\fab-intel.exe"
+    & $app --setup $Setup | Select-Object -Last 1
+    & $app --answers (Resolve-Path $Answers).Path | Select-Object -Last 1
+}
+
 if ($NoRun) { exit 0 }
 
 Step "5. Screens"

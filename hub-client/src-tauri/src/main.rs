@@ -4,6 +4,7 @@
 
 mod artwork;
 mod brief;
+mod checks;
 mod cmd;
 mod connect;
 mod decoration;
@@ -98,6 +99,7 @@ fn extension() -> Extension {
             cmd!("ext.production.get", production, run_get),
             cmd!("ext.production.move", production, run_move),
             cmd!("ext.production.in_hands", production, run_in_hands),
+            cmd!("ext.production.stages_save", production, run_stages_save),
             cmd!("ext.production.receive", production, run_receive),
             cmd!("ext.production.deliver", production, run_deliver),
             cmd!("ext.production.delivery_copy", production, run_delivery_copy),
@@ -117,6 +119,7 @@ fn extension() -> Extension {
             cmd!("ext.production.tracker_export", tracker, run_export),
             cmd!("ext.production.decoration_type", tracker, run_decoration_type),
             cmd!("ext.brief.today", brief, run_today),
+            ExtCommand { name: "ext.brief.guide", part: brief::PART, pages: &[brief::GUIDE_PAGE], run: brief::run_guide },
             cmd!("ext.spend.board", spend, run_board),
             cmd!("ext.spend.expense_save", spend, run_expense_save),
             cmd!("ext.spend.receipt_read", spend, run_receipt_read),
@@ -141,6 +144,7 @@ fn extension() -> Extension {
             cmd!("ext.connect.remove", connect, run_remove),
             cmd!("ext.connect.test", connect, run_test),
             ExtCommand { name: "ext.connect.sync", part: connect::PART, pages: &[connect::PAGE, connect::MAIL_PAGE, connect::PAY_PAGE], run: connect::run_sync },
+            ExtCommand { name: "ext.connect.checks", part: connect::PART, pages: &[connect::PAGE], run: checks::run_checks },
             ExtCommand { name: "ext.connect.files", part: connect::PART, pages: &[connect::PAGE], run: folders::run_files },
             ExtCommand { name: "ext.connect.file_import", part: connect::PART, pages: &[connect::PAGE], run: folders::run_file_import },
             ExtCommand { name: "ext.connect.file_skip", part: connect::PART, pages: &[connect::PAGE], run: folders::run_file_skip },

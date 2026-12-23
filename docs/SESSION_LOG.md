@@ -87,3 +87,21 @@ Built together with the installer and the governance diagram once the dev test p
    Wiki, not from quotes; the footer shows "FAB Intel" and its version, not Config, DEV and Hub.
 Done 2026-12-22: module numbers removed from the menu and page headings; "Every Hub build" menu
 section renamed "Tools".
+
+## 2026-12-23 hub-client, branch step-fab-connectors: build log items 1 to 9 done
+Pinned to Hub 0.18.0+r35q (AES-256-GCM secrets, re-sealed on open; --answers; sealed backups with
+--backup-password, --backup, --restore; --make-cert; page help; product footer; neutral examples).
+Built: How this page works under every page title (src/help.ts); How to use FAB Intel page with the
+databases, commonsku and Lauren's first day (staff see their version); Production steps the owner
+edits on the page (her answers had no steps question); Morning Brief warns when backups stop;
+install checks on Connections; footer shows FAB Intel and its version; dev script loads her answers;
+INSTALL.md with install-fab.ps1 (MS-01 as office server: setup, answers, people, policy, backups
+twice a day, certificate, firewall, server at sign-in, Ollama and models), trust-fab.ps1 and
+package-fab.ps1.
+Found and fixed: Hub stored secrets with XOR, not encryption. Now AES-256-GCM.
+Checks: 68 Rust tests, 40 screen tests, tsc and vite build. Hub 864 Rust tests and 218 screen tests
+(only the known Linux-only dev_reset test fails). Clean install of her setup through every admin
+step, served over https with the office certificate: 13 of 13 checks, including her 122 answers
+loaded, testing mode off, staff limits, backup file unreadable; restore with a wrong password
+refused and with the right one bringing back her answers, users and setup.
+Not tested here: the PowerShell scripts and the .msi run only on Windows. First run is the dev test.

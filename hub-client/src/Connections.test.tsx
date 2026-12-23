@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { ConnectionForm, ConnectionList, NewFiles, type Board } from "./Connections";
+import { ConnectionForm, ConnectionList, InstallChecks, NewFiles, type Board } from "./Connections";
 
 afterEach(cleanup);
 
@@ -52,5 +52,11 @@ describe("Connections", () => {
     fireEvent.click(screen.getByText("Import"));
     expect(onImport).toHaveBeenCalledWith(5, "vendors");
     expect(screen.getByText(/Use it on the Import page/)).toBeTruthy();
+  });
+
+  it("lists the install checks with what is still to do", () => {
+    render(<InstallChecks checks={[{ step: "OpenAI key", ok: true, detail: "Saved." }, { step: "Backups", ok: false, detail: "No backup in the last 2 days." }]} />);
+    expect(screen.getByText("Install checks: 1 of 2 done")).toBeTruthy();
+    expect(screen.getByText(/No backup in the last 2 days/)).toBeTruthy();
   });
 });
