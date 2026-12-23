@@ -47,3 +47,18 @@ Clean install of her setup: 29 of 29 connection checks and 11 of 11 payment chec
 a real Hub invoice turned paid from a Card Payments record and no password or key in plain text
 in the data folder. Live mail, Stripe, Square and UPS calls are tested with stand-in servers only;
 her own accounts are tested at install.
+
+## Next build, after Zubia's dev test (logged 2026-12-22)
+Built together with the installer and the governance diagram once the dev test passes.
+1. Help on every page. Each FAB page and each Hub page in her menu gets tool tips that say what
+   the page is for, what to do first, and what each button does, so she and Lauren can learn it
+   alone. Onboarding for Lauren uses them: a first-day path through the pages she works on.
+2. The MS-01 runs as the office server. Lauren signs in to it with her own staff login; staff
+   rules apply (no client or vendor list downloads, no connections, mail or card payments).
+   To confirm with MJ: Lauren at the MS-01 itself, or from her own computer on the office network.
+3. Backups. Every file and database on the MS-01 backed up on a schedule to her own storage
+   folder (the Google Drive folder synced on the machine), encrypted, with the last copies kept
+   and a restore that is tested. A failed backup shows on the Morning Brief.
+4. Install day checks. The installer walks the 11 install steps (policy, passwords, OpenAI key,
+   Titan, Gmail app passwords, Stripe restricted keys, Square, UPS, Drive folders, PO sheet and
+   letterheads, job cost and vendor imports) and checks each one passed before it says done.
