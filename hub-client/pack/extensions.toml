@@ -162,3 +162,81 @@ id = "ext.connect.payments"
 label = "Card Payments"
 part = "ext.connect"
 purpose = "Payments from Stripe and Square. One that names an invoice is recorded on it by itself. The rest wait here with a suggested invoice for your click. No card numbers are ever read."
+
+[[page]]
+id = "ext.connect.backups"
+label = "Backups"
+part = "ext.connect"
+purpose = "Your backups: every run, a backup now, and a new backup password if the old one is lost. Each backup is sealed with your backup password and kept in your own folder."
+
+# Where each kind of data goes (Hub contract 5k). The governance policy prints these rows and
+# draws them in its diagram, and they are part of what the owner signs.
+[[route]]
+data = "Clients, quotes, invoices, purchase orders, job costs"
+class = "Business"
+route = "Office computer"
+leaves = "Nothing"
+kind = "local"
+
+[[route]]
+data = "Receipts and photos of handwritten notes"
+class = "Private"
+route = "Local AI on the office computer"
+leaves = "Nothing"
+kind = "local"
+
+[[route]]
+data = "Questions to the Private Assistant"
+class = "Private"
+route = "Local AI over your Documents"
+leaves = "Nothing"
+kind = "local"
+
+[[route]]
+data = "Old quotes and vendor POs being imported"
+class = "Business"
+route = "OpenAI, your own key"
+leaves = "Text with names, emails, phones, addresses and long numbers hidden"
+kind = "redacted"
+
+[[route]]
+data = "Art concepts"
+class = "Creative"
+route = "OpenAI images, your own key"
+leaves = "A text prompt only, redacted; no files"
+kind = "redacted"
+
+[[route]]
+data = "Email"
+class = "Private"
+route = "Your mail server"
+leaves = "Only the mail you send from a job"
+kind = "connection"
+
+[[route]]
+data = "Card payments"
+class = "Financial"
+route = "Stripe and Square, read-only keys"
+leaves = "Nothing; amount, date and payer come in, no card details"
+kind = "connection"
+
+[[route]]
+data = "UPS deliveries"
+class = "Operational"
+route = "UPS tracking"
+leaves = "Tracking numbers"
+kind = "connection"
+
+[[route]]
+data = "Backups"
+class = "Private"
+route = "Your own Drive folder"
+leaves = "Sealed files, unreadable without your backup password"
+kind = "connection"
+
+[[route]]
+data = "Card numbers"
+class = "Never stored"
+route = "Refused everywhere"
+leaves = "Nothing; an import or note with one stops"
+kind = "never"

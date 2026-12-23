@@ -441,7 +441,7 @@ mod tests {
     #[test]
     fn a_notes_photo_is_read_on_this_computer_into_a_draft_quote() {
         let conn = crate::money::test_db();
-        let ctx = Ctx { conn: &conn, user: None, now: 1, config: None, audit: None };
+        let ctx = Ctx { conn: &conn, user: None, now: 1, config: None, audit: None, backup: None };
         let fake = FakeOllama { sent: Mutex::new(vec![]) };
         assert!(read_notes(&ctx, &fake, &fake, b"not a picture").is_err());
         let photo = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];

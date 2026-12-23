@@ -17,6 +17,7 @@ import { Rules } from "./Rules";
 import { Connections } from "./Connections";
 import { MailPage } from "./Mail";
 import { CardPayments } from "./CardPayments";
+import { Backups } from "./Backups";
 import { Guide } from "./Guide";
 import { HELP } from "./help";
 import pkg from "../package.json";
@@ -39,6 +40,7 @@ mountHub({
     "ext.connect.board": Connections,
     "ext.connect.mail": MailPage,
     "ext.connect.payments": CardPayments,
+    "ext.connect.backups": Backups,
     "ext.brief.guide": Guide,
   },
   quoteLineSources: [
@@ -94,6 +96,8 @@ mountHub({
         { id: "users", label: "People" },
         { id: "ext.import.board", label: "Import and OpenAI" },
         { id: "ext.connect.board", label: "Connections" },
+        { id: "ext.connect.backups", label: "Backups" },
+        { id: "telemetry" },
         { id: "documents" },
       ],
     },

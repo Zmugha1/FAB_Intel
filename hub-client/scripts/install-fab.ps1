@@ -87,11 +87,23 @@ $owner = Read-Host "The owner's full name, as she signs in"
 $r = App @("--add-user", $owner, "owner") (AskTwice "Password for $owner" 12); Note "Owner" $r.ok $r.text
 $staff = Read-Host "Staff member's full name (Enter to skip)"
 if ($staff) { $r = App @("--add-user", $staff, "staff") (AskTwice "Password for $staff" 12); Note "Staff" $r.ok $r.text }
+$ownerTitle = Read-Host "The owner's title, as she signs (for example Owner)"
+if (-not $ownerTitle) { $ownerTitle = "Owner" }
+$r = App @("--org", $owner, $ownerTitle); Note "Owner title" $r.ok $r.text
+if ($staff) {
+    $staffTitle = Read-Host "$staff's job title (her own words)"
+    if ($staffTitle) { $r = App @("--org", $staff, $staffTitle, "--reports-to", $owner); Note "Staff title" $r.ok $r.text }
+}
 
-Step "4. The AI policy, signed by the owner"
-Write-Host "The owner reads the AI policy with you now. Press Enter when she agrees to sign."
+Step "4. The AI and data governance policy, signed by the owner"
+$policyFile = Join-Path $PSScriptRoot "FAB Intel AI and Data Governance Policy.html"
+$r = App @("--policy-doc", $policyFile); Note "Policy written" $r.ok $r.text
+Write-Host "Open this file in a browser and read it with the owner now: $policyFile"
+Write-Host "It says what FAB Intel does with her data, who may do what, and what leaves this computer."
+Write-Host "Press Enter when she agrees to sign."
 [void](Read-Host)
-$r = App @("--sign-policy", $owner); Note "AI policy" $r.ok $r.text
+$r = App @("--sign-policy", $owner, "--title", $ownerTitle); Note "Policy signed" $r.ok $r.text
+$r = App @("--policy-doc", $policyFile); Note "Signed copy" $r.ok "$($r.text) Keep it with her agreement. $staff accepts the policy at her first sign-in."
 
 Step "5. Backups"
 Write-Host "The backup password opens every backup. Write it down and keep it away from this computer."
@@ -140,4 +152,5 @@ if ($ollama -and -not $SkipModels) {
 Step "Summary"
 $results | Format-Table -AutoSize
 Write-Host "Next, in FAB Intel (signed in as the owner): Connections, then Install checks. Each line says what is left." -ForegroundColor Cyan
+Write-Host "The signed policy is in $policyFile. Print it or save it as a PDF for her records." -ForegroundColor Cyan
 Write-Host "On each other computer: copy $home_dir\FAB-Intel-office.crt to it and run trust-fab.ps1, then open https://$($name.ToLower()):$Port" -ForegroundColor Cyan

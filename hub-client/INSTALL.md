@@ -30,8 +30,8 @@ powershell -ExecutionPolicy Bypass -File D:\FAB_Intel_Install\install-fab.ps1 -P
 |---|---|
 | 1. App | Installs FAB Intel. |
 | 2. Setup and answers | Loads her setup; My FAB Intel comes loaded with her answers. |
-| 3. People | She types her name and password, then Lauren's. |
-| 4. AI policy | She reads it with you and signs. |
+| 3. People | She types her name and password, then Lauren's, and each title. Lauren reports to her on the org chart. |
+| 4. AI and data policy | The policy is written to `FAB Intel AI and Data Governance Policy.html` in the install folder. She reads it with you, then signs with her name and title. The signed copy is written to the same file. Lauren accepts it at her first sign-in. |
 | 5. Backups | She sets the backup password (written down, kept away from the computer). First backup runs; then twice a day. |
 | 6. Office network | Makes the office certificate, opens the port to the office network only, starts the server with Windows sign-in. |
 | 7. Local AI | Installs Ollama and pulls llama3.1:8b and qwen3-vl:8b. |
@@ -61,3 +61,19 @@ Install FAB Intel, close it, then:
 ```
 
 Type the backup password. The databases, saved passwords and setup come back. Then run step 6 of the install again for the network.
+
+## 7. Each month, and each quarter
+
+Each month, with her, open Managed intelligence telemetry. Read Needs attention, do what each line says, enter the month's OpenAI bill and her confirmed hours saved, and copy the monthly report. It holds counts only.
+
+Each quarter, prove the latest backup opens, on her computer, with her typing the backup password:
+
+```
+"C:\Program Files\FAB Intel\FAB Intel.exe" --verify-backup "G:\My Drive\FAB Intel Backups\backup-....hubbak"
+```
+
+It opens the file, counts what it holds, and writes nothing. The backup never leaves her computer.
+
+## 8. Lost backup password
+
+She opens Backups (Set up) and sets a new one. A fresh backup is made with it straight away. Backups made before keep the old password and leave the folder as new ones come in.

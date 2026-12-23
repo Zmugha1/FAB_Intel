@@ -12,6 +12,7 @@ use crate::cmd::{arg, opt, Ctx};
 pub const PART: &str = "ext.connect";
 pub const PAGE: &str = "ext.connect.board";
 pub const MAIL_PAGE: &str = "ext.connect.mail";
+pub const BACKUP_PAGE: &str = "ext.connect.backups";
 pub const PAY_PAGE: &str = "ext.connect.payments";
 pub const MIGRATION: &str = include_str!("../migrations/014_connections.sql");
 
@@ -195,6 +196,18 @@ pub fn remove(conn: &Db, id: i64) -> Result<(), String> {
     Ok(())
 }
 
+/// The telemetry key for a connection (Hub contract 5k).
+pub fn health_key(id: i64) -> String {
+    format!("fab.connection.{id}")
+}
+
+/// Tells the Hub's telemetry page whether this connection works. Status and a short reason only.
+/// A failed report never stops the work.
+pub fn report_health(ctx: &Ctx, c: &Conn, ok: bool, text: &str) {
+    let reason: String = if ok { String::new() } else { text.chars().take(120).collect() };
+    let _ = ctx.report_health(&health_key(c.id), &c.label, ok, &reason);
+}
+
 pub fn require_owner(ctx: &Ctx) -> Result<(), String> {
     let owner = ctx.config.map(|config| config.policy.approver_role.clone()).unwrap_or_else(|| "owner".to_owned());
     match &ctx.user {
@@ -263,6 +276,7 @@ pub fn run_remove(ctx: &Ctx, input: &Value) -> Result<Value, String> {
     let c = get(ctx.conn, id)?;
     remove(ctx.conn, id)?;
     ctx.delete_secret(&secret_name(id))?;
+    let _ = ctx.clear_health(&health_key(id));
     ctx.audit("ext.connect.remove", &format!("connection:{id}"), &format!("{} {}", c.kind, c.label))?;
     board(ctx)
 }
@@ -308,6 +322,7 @@ pub fn run_test(ctx: &Ctx, input: &Value) -> Result<Value, String> {
         Err(error) => (false, format!("Test failed. {error}")),
     };
     note(ctx.conn, id, ok, &text, ctx.now)?;
+    report_health(ctx, &c, ok, &text);
     ctx.audit("ext.connect.test", &format!("connection:{id}"), if ok { "passed" } else { "failed" })?;
     let mut out = board(ctx)?;
     out["result"] = json!({ "ok": ok, "text": text });
@@ -329,6 +344,7 @@ pub fn run_sync(ctx: &Ctx, input: &Value) -> Result<Value, String> {
             Err(error) => (false, error),
         };
         note(ctx.conn, c.id, ok, &text, ctx.now)?;
+        report_health(ctx, &c, ok, &text);
         ctx.audit("ext.connect.sync", &format!("connection:{}", c.id), &text)?;
         results.push(json!({ "label": c.label, "ok": ok, "text": text }));
     }

@@ -105,3 +105,16 @@ step, served over https with the office certificate: 13 of 13 checks, including 
 loaded, testing mode off, staff limits, backup file unreadable; restore with a wrong password
 refused and with the right one bringing back her answers, users and setup.
 Not tested here: the PowerShell scripts and the .msi run only on Windows. First run is the dev test.
+
+## 2026-12-23 hub-client, branch step-fab-connectors: backups page, signed policy, telemetry
+Pinned to Hub 0.18.0+r35r (telemetry page with client lines and daily history; the governance
+policy written from the setup, signed by the owner with name and title and accepted by staff at
+sign-in; org chart; ctx.report_health, ctx.backup_now, ctx.set_backup_password; --org,
+--policy-doc, --verify-backup).
+Built: Backups page under Set up (every run, Back up now, lost password reset with a fresh backup,
+older backups marked); connections report health to telemetry and are forgotten when removed;
+ten data routes declared for the policy and its diagram; install step 4 writes the policy, she
+reads and signs it with her title, the signed copy is written beside the install; titles for her
+and Lauren, Lauren reporting to her; Managed intelligence telemetry in Set up; How to use FAB Intel
+adds backups, the policy and telemetry; INSTALL.md adds the monthly review, the quarterly
+--verify-backup on her computer, and the lost password steps.

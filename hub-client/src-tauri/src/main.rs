@@ -3,6 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod artwork;
+mod backups;
 mod brief;
 mod checks;
 mod cmd;
@@ -145,6 +146,9 @@ fn extension() -> Extension {
             cmd!("ext.connect.test", connect, run_test),
             ExtCommand { name: "ext.connect.sync", part: connect::PART, pages: &[connect::PAGE, connect::MAIL_PAGE, connect::PAY_PAGE], run: connect::run_sync },
             ExtCommand { name: "ext.connect.checks", part: connect::PART, pages: &[connect::PAGE], run: checks::run_checks },
+            ExtCommand { name: "ext.connect.backups", part: connect::PART, pages: &[connect::BACKUP_PAGE], run: backups::run_board },
+            ExtCommand { name: "ext.connect.backup_now", part: connect::PART, pages: &[connect::BACKUP_PAGE], run: backups::run_now },
+            ExtCommand { name: "ext.connect.backup_password", part: connect::PART, pages: &[connect::BACKUP_PAGE], run: backups::run_password },
             ExtCommand { name: "ext.connect.files", part: connect::PART, pages: &[connect::PAGE], run: folders::run_files },
             ExtCommand { name: "ext.connect.file_import", part: connect::PART, pages: &[connect::PAGE], run: folders::run_file_import },
             ExtCommand { name: "ext.connect.file_skip", part: connect::PART, pages: &[connect::PAGE], run: folders::run_file_skip },

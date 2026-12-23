@@ -126,5 +126,19 @@ export const HELP: Record<string, PageHelp> = {
       ["Sync now", "Reads what is new."],
     ],
   },
+  "ext.connect.backups": {
+    what: "Every backup, sealed with your backup password and kept in your own Drive folder.",
+    first: "Check the last good backup is from today.",
+    steps: ["Backups run at 12:30 and 18:30 while you are signed in on the office computer.", "If you lose the backup password, set a new one here. A fresh backup is made with it."],
+    buttons: [
+      ["Back up now", "Makes one backup straight away."],
+      ["Lost the backup password?", "Sets a new one. Older backups keep the old password."],
+    ],
+  },
+  telemetry: {
+    what: "How your system is doing: each number is green, yellow or red against the lines Dr. Data set for you.",
+    first: "Look at Needs attention. If it is empty, everything is green.",
+    owner: ["Dr. Data reviews this page with you each month. It holds counts only, never your records."],
+  },
   documents: { what: "Your documents. The Private Assistant answers from these.", first: "Add your business policy and price sheets." },
 };

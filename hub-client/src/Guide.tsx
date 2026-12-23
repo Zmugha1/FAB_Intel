@@ -184,13 +184,46 @@ export function GuideView({ owner }: { owner: boolean }) {
         <p>All three are backed up to your Google Drive folder on a schedule, sealed with your backup password. The backup includes the key that unlocks your saved passwords.</p>
       </Section>
 
-      <Section title="7. How FAB Intel covers what commonsku does">
+      <Section title="7. Your backups">
+        {owner ? (
+          <ul className="list-disc pl-5">
+            <li>Backups run at 12:30 and 18:30 while you are signed in on the office computer. Lock the screen when you leave; do not sign out.</li>
+            <li>Each backup is one sealed file in your own Drive folder. The newest 14 are kept, about a week.</li>
+            <li>Your backup password opens them. Write it down and keep it away from this computer. Dr. Data cannot open a backup without it, and cannot recover it.</li>
+            <li>
+              Lost it? Open <Go id="ext.connect.backups">Backups</Go> and set a new one. A fresh backup is made with it straight away. Backups made before keep the old password.
+            </li>
+            <li>If the office computer fails, Dr. Data restores everything onto a new one from your Drive folder, with you typing the backup password.</li>
+            <li>A red line on the Morning Brief says when a backup failed.</li>
+          </ul>
+        ) : (
+          <p>Mary Jane&apos;s computer backs up everything twice a day, sealed with her backup password. You do not need to do anything.</p>
+        )}
+      </Section>
+
+      <Section title="8. Your AI and data policy">
+        <ul className="list-disc pl-5">
+          <li>The policy says what FAB Intel does with your data, who may do what, and what leaves this computer. Open it any time from AI and data policy at the bottom of the menu, and print it or save it as a PDF.</li>
+          <li>{owner ? "You sign it. Everyone else accepts it the first time they sign in." : "You accept it the first time you sign in. Mary Jane signs it."}</li>
+          <li>When the setup changes, the policy changes and is signed and accepted again.</li>
+        </ul>
+      </Section>
+
+      {owner && (
+        <Section title="9. Managed intelligence telemetry">
+          <p>
+            <Go id="telemetry">Managed intelligence telemetry</Go> shows how your system is doing: each number green, yellow or red. Dr. Data reviews it with you each month and keeps every number green. It holds counts only, never your records.
+          </p>
+        </Section>
+      )}
+
+      <Section title={owner ? "10. How FAB Intel covers what commonsku does" : "9. How FAB Intel covers what commonsku does"}>
         <Table head={["commonsku", "In FAB Intel"]} rows={COMMONSKU.map(([a, b]) => [a, b])} />
         <p className="font-medium">Not built yet</p>
         <Table head={["What", "Why"]} rows={NOT_YET.map(([a, b]) => [a, b])} />
       </Section>
 
-      <Section title="8. When something goes wrong">
+      <Section title={owner ? "11. When something goes wrong" : "10. When something goes wrong"}>
         <ul className="list-disc pl-5">
           {owner && <li>A red line on the Morning Brief says which connection or backup failed and why.</li>}
           <li>Press Feedback on any page and say what happened. It reaches Dr. Data with the page you were on.</li>
