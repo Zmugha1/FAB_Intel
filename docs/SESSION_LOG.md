@@ -33,3 +33,17 @@ The signed scope adds the quotes part to 1.3 Quotes. Her setup rebuilt from the 
 quotes on, 0 errors.
 Checks: 11 client Rust tests, tsc and vite build in hub-client.
 
+## 2026-12-22 hub-client, branch step-fab-connectors
+Pinned to Hub 0.18.0+r35p (R35p: ctx.record_payment, owner only, audited).
+Connections (ext.connect, agreement modules 1.11 and 1.12), owner only: email (Titan, Gmail) read
+over IMAP and sent over SMTP, mail filed on the job that names its invoice, quote or PO number;
+Stripe and Square payments read with read-only keys, recorded on the named invoice by themselves,
+the rest wait on Card Payments; UPS tracking on deliveries; synced Drive folders with one-click
+spreadsheet import; past POs from her PO sheet; Add to Google Calendar on in-hands dates and
+contract billing days. Morning Brief syncs on open (every 15 minutes at most) and lists payments
+to place, mail not on a job, new files and any connection that failed. ADR-10.
+Checks: 66 client Rust tests (17 new), 35 screen tests (7 new), tsc and vite build in hub-client.
+Clean install of her setup: 29 of 29 connection checks and 11 of 11 payment checks pass, including
+a real Hub invoice turned paid from a Card Payments record and no password or key in plain text
+in the data folder. Live mail, Stripe, Square and UPS calls are tested with stand-in servers only;
+her own accounts are tested at install.

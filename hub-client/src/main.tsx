@@ -14,6 +14,9 @@ import { Vendors } from "./Vendors";
 import { Spend } from "./Spend";
 import { Shipping } from "./Shipping";
 import { Rules } from "./Rules";
+import { Connections } from "./Connections";
+import { MailPage } from "./Mail";
+import { CardPayments } from "./CardPayments";
 
 mountHub({
   pages: {
@@ -30,6 +33,9 @@ mountHub({
     "ext.spend.board": Spend,
     "ext.production.shipping": Shipping,
     "ext.spend.rules": Rules,
+    "ext.connect.board": Connections,
+    "ext.connect.mail": MailPage,
+    "ext.connect.payments": CardPayments,
   },
   quoteLineSources: [
     { page: "ext.products.board", label: "Add from products", component: AddFromProducts },
@@ -44,10 +50,12 @@ mountHub({
       items: [
         { id: "ext.brief.board", code: "1.6" },
         { id: "customers", label: "Contacts and Clients", code: "1.2" },
+        { id: "ext.connect.mail", label: "Mail", code: "1.11" },
         { id: "ext.presentations.board", code: "1.10" },
         { id: "quotes", code: "1.3" },
         { id: "ext.orders.board", label: "Purchase Orders", code: "1.8" },
         { id: "invoices", label: "Invoices and Payments", code: "1.4" },
+        { id: "ext.connect.payments", label: "Card Payments", code: "1.12" },
         { id: "ext.spend.board", label: "Expenses and Payments Owed", code: "1.12" },
         { id: "ext.spend.rules", label: "Terms and Service Contracts", code: "1.12" },
         { id: "ext.production.board", code: "1.13" },
@@ -80,6 +88,7 @@ mountHub({
         { id: "answers", label: "My FAB Intel" },
         { id: "users", label: "People" },
         { id: "ext.import.board", label: "Import and OpenAI", code: "1.5" },
+        { id: "ext.connect.board", label: "Connections", code: "1.11" },
         { id: "documents" },
       ],
     },

@@ -18,6 +18,9 @@ import { CopyOverlay, Letterhead, type DocBusiness } from "../.hub/crates/hub-ap
 import { COST_CATEGORIES } from "./Tracker";
 import { ArtworkSection } from "./Artwork";
 import { SalesOrderButton } from "./SalesOrder";
+import { JobMail } from "./Mail";
+import { TrackingStatus } from "./Shipping";
+import { AddToCalendar } from "./links";
 
 // R33h. Production and delivery. One column per step, in the owner's own steps. A job is late
 // when its in-hands date has passed and nothing is delivered. Receiving counts every purchase
@@ -204,6 +207,7 @@ export function JobDetail({
         {card.customer}. On {card.stage}.{card.inHands ? ` In hands ${card.inHands}.` : ""}
         {card.closed ? " Closed." : ""}
       </p>
+      <AddToCalendar title={`In hands: ${card.number} ${card.title}`} date={card.inHands} details={card.customer} />
       {card.late && <p className="font-semibold text-coral">Past the in-hands date and not delivered.</p>}
       {error && <p className="text-coral">{error}</p>}
       {open && (
@@ -266,6 +270,7 @@ export function JobDetail({
               {item.number}: {item.deliveredOn}, {item.how}
               {item.receivedBy ? `, received by ${item.receivedBy}` : ""}.
             </span>
+            <TrackingStatus tracking={item.tracking} />
             <button type="button" className="text-navy underline" onClick={() => onDeliveryCopy(item.id)}>
               Delivery receipt
             </button>
@@ -426,6 +431,7 @@ export function Production() {
         />
         <SalesOrderButton invoiceId={id} />
         <ArtworkSection invoiceId={id} />
+        <JobMail invoiceId={id} />
         {overlay}
       </>
     );

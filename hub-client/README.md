@@ -11,6 +11,7 @@ The Hub is the app. This folder is the client repo part of it (Build Rules 2.1 a
 | `src-tauri/` | The FAB Intel binary. `main.rs` starts the Hub with FAB's extension. |
 | `src-tauri/src/pricing.rs` | FAB's pricing rules: the owner's margin floor and approval line, holds, alerts, discount flag and sales tax by destination. Her numbers, nothing invented. They price every quote on the Hub's Quotes page through the pricing hook, and power the Quote check page. |
 | `src/` | `main.tsx` mounts the Hub screens with FAB's pages. `QuoteCheck.tsx` is the Quote check page. |
+| `src-tauri/src/connect.rs` and friends | Her connected apps (ADR-10): `mail.rs` (Titan, Gmail), `payments.rs` (Stripe, Square), `ups.rs` (tracking), `folders.rs` (synced Drive folders, past POs), `net.rs` (https calls). Setup steps for each are in `CONNECTIONS.md`. |
 | `pack/extensions.toml` | FAB's part and page, copied into the setup before it compiles. |
 | `scripts/fab-hub.ps1` | Builds the setup from the answers file and opens the app. |
 
@@ -54,3 +55,5 @@ Inside tasks get a candidate agent. Oscillating tasks get none until they settle
 1. Onboarding uses the Hub's one template, electrical (Hub DEBT-079).
 2. The open answers are printed by the script, not yet shown in the app (Hub DEBT-080).
 3. No synthetic example of FAB's answers yet. Tests use synthetic lines only.
+4. Connections sync when the owner opens the Morning Brief or presses Sync, not in the background.
+5. ESP product search (ASI SmartLink) is not built. It waits on her decision about ASI's fee.

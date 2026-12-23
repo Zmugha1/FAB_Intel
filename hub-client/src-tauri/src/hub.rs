@@ -37,6 +37,17 @@ impl HubReads for hub_app_lib::extension::ExtCtx<'_> {
     }
 }
 
+/// R35p. Recording money in on a Hub invoice, for the payment connectors. Owner only in the Hub.
+pub trait HubPay: HubReads {
+    fn record_payment(&self, invoice_id: i64, amount: f64, method: &str, paid_on: &str, note: &str) -> Result<ExtInvoice, String>;
+}
+
+impl HubPay for hub_app_lib::extension::ExtCtx<'_> {
+    fn record_payment(&self, invoice_id: i64, amount: f64, method: &str, paid_on: &str, note: &str) -> Result<ExtInvoice, String> {
+        hub_app_lib::extension::ExtCtx::record_payment(self, invoice_id, amount, method, paid_on, note)
+    }
+}
+
 #[cfg(test)]
 pub mod fake {
     use super::*;
@@ -49,6 +60,8 @@ pub mod fake {
         pub invoices: Vec<ExtInvoice>,
         pub quotes: Vec<ExtQuote>,
         pub answers: RefCell<HashMap<String, String>>,
+        /// Payments recorded through HubPay: invoice id, amount, note.
+        pub payments: RefCell<Vec<(i64, f64, String)>>,
     }
 
     pub fn contact(name: &str) -> ExtContact {
@@ -131,6 +144,23 @@ pub mod fake {
         }
         fn quote_ids(&self) -> Result<Vec<i64>, String> {
             Ok(self.quotes.iter().map(|quote| quote.id).collect())
+        }
+    }
+
+    impl HubPay for FakeHub {
+        fn record_payment(&self, invoice_id: i64, amount: f64, _method: &str, _paid_on: &str, note: &str) -> Result<ExtInvoice, String> {
+            let mut invoice = self.invoice(invoice_id)?;
+            let before: f64 = self.payments.borrow().iter().filter(|p| p.0 == invoice_id).map(|p| p.1).sum();
+            if amount <= 0.0 || amount > invoice.balance - before + 0.005 {
+                return Err(format!("That is more than the balance of ${:.2}.", invoice.balance - before));
+            }
+            self.payments.borrow_mut().push((invoice_id, amount, note.to_owned()));
+            invoice.paid = before + amount;
+            invoice.balance -= invoice.paid;
+            if invoice.balance <= 0.005 {
+                invoice.status = "paid".to_owned();
+            }
+            Ok(invoice)
         }
     }
 }

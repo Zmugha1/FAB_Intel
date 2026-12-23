@@ -1,6 +1,7 @@
 // Purchase orders. Pick an invoice, name a vendor beside each line that goes out, and FAB makes one
 // purchase order per vendor, numbered after the invoice, at cost. A vendor sees cost only.
 import { useEffect, useState } from "react";
+import { PastPos } from "./PastPos";
 import { Button, CopyOverlay, LetterheadImage, PageSummary, Select, TextInput, day, extCall, money, type DocBusiness } from "../.hub/crates/hub-app/src/kit";
 
 type PoRow = { id: number; number: string; invoiceId: number; invoiceNumber: string; vendor: string; status: string; cost: number; approvedBy?: string };
@@ -492,6 +493,7 @@ export default function PurchaseOrders() {
           </tbody>
         </table>
       )}
+      <PastPos />
       {overlay}
     </div>
   );

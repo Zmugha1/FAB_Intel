@@ -1,6 +1,11 @@
 {
   "identifier": "default",
-  "description": "The main window. Hub commands are registered by the Hub and allowed for this window.",
-  "windows": ["main"],
-  "permissions": ["core:default"]
+  "description": "The main window. Hub commands are registered by the Hub and allowed for this window. Links (Google Calendar) open in her browser.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "opener:default"
+  ]
 }

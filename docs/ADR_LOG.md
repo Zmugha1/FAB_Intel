@@ -73,3 +73,19 @@ Layer: Product
 Context: Upgrades get confusing without a visible version.
 Consequence: Version 0.1.0 at launch.
 Never do: Ship a release without bumping the version.
+
+ADR-10
+Date: 2026-12-22
+Decision: Her apps connect with the simplest route each one allows, and no Google sign-in app.
+Email (Titan, Gmail) uses the standard mail connection with her password or a Gmail app password.
+Stripe takes only a restricted key with Charges set to Read. Square takes an access token. UPS
+uses her own developer app's Client ID and Secret for tracking. Google Drive is read from the
+folders Google Drive for desktop syncs to the computer. Google Calendar gets prefilled "Add to
+Google Calendar" links. Her PO sheet is downloaded as Excel and imported.
+Layer: Integration
+Context: A private Google app that reads mail or Drive needs Google's security review, and one
+left in testing loses its sign-in every 7 days. A Stripe secret key can move money.
+Consequence: Every password and key is a Hub secret, encrypted on her computer, typed by her at
+install. Mail and payments never go to any AI. A payment that names an invoice records itself;
+the rest wait for her click. ESP (ASI SmartLink) is parked until she decides on the fee.
+Never do: Store a password or key in a file or a repo. Accept a Stripe sk_ key. Read card numbers.

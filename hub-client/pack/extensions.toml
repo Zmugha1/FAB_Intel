@@ -132,3 +132,27 @@ id = "ext.spend.rules"
 label = "Terms and Service Contracts"
 part = "ext.spend"
 purpose = "Your terms with your own values (restocking fee, payment before delivery, contract notice and fee), printed on every sales order, and your monthly service contracts: when each bills and what ending one costs."
+
+[[part]]
+id = "ext.connect"
+label = "Connections"
+# Agreement modules 1.11 and 1.12: her own apps connected (email, Stripe, Square, UPS tracking, synced Drive folders), with read-only keys saved encrypted on this computer (L2.1, L2.2).
+triggers = ["L2.1", "L2.2"]
+
+[[page]]
+id = "ext.connect.board"
+label = "Connections"
+part = "ext.connect"
+purpose = "Your email, Stripe, Square, UPS and Drive folders connected to FAB Intel. Passwords and keys stay encrypted on this computer. Test, sync or remove any of them, and see every run."
+
+[[page]]
+id = "ext.connect.mail"
+label = "Mail"
+part = "ext.connect"
+purpose = "Your inbox mail filed on the job it names (invoice, quote or PO number), and mail you send from a job. Read and kept on this computer only."
+
+[[page]]
+id = "ext.connect.payments"
+label = "Card Payments"
+part = "ext.connect"
+purpose = "Payments from Stripe and Square. One that names an invoice is recorded on it by itself. The rest wait here with a suggested invoice for your click. No card numbers are ever read."

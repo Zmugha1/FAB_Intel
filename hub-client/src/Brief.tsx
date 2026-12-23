@@ -4,6 +4,20 @@ import { useEffect, useState } from "react";
 import { PageSummary, extCall, openPage } from "../.hub/crates/hub-app/src/kit";
 import { localDay } from "./Production";
 
+const SYNC_KEY = "fab.connect.lastSync";
+
+/** True when the last sync from this screen was over 15 minutes ago; marks now. */
+export function syncDue(now = Date.now()): boolean {
+  try {
+    const last = Number(window.localStorage.getItem(SYNC_KEY) ?? 0);
+    if (now - last < 15 * 60 * 1000) return false;
+    window.localStorage.setItem(SYNC_KEY, String(now));
+  } catch {
+    // No storage: sync each time the brief opens.
+  }
+  return true;
+}
+
 export type BriefItem = { tone: "warn" | "hold" | "ok"; title: string; detail: string; go: string };
 export type BriefView = { date: string; openQuotes: number; posInMotion: number; receivables: number; lateJobs: number; items: BriefItem[] };
 
@@ -61,9 +75,18 @@ export function Brief() {
   const [brief, setBrief] = useState<BriefView | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
-    extCall<BriefView>("ext.brief.today", { today: localDay() })
-      .then(setBrief)
-      .catch((reason) => setError(String(reason)));
+    const load = () =>
+      extCall<BriefView>("ext.brief.today", { today: localDay() })
+        .then(setBrief)
+        .catch((reason) => setError(String(reason)));
+    void load();
+    // Her connected apps sync when she opens the brief, at most every 15 minutes. Staff cannot
+    // sync, so their call is refused quietly.
+    if (syncDue()) {
+      extCall("ext.connect.sync")
+        .then(load)
+        .catch(() => undefined);
+    }
   }, []);
   if (error) return <PageSummary tone="warn" status="The brief could not be built." todo={error} />;
   if (!brief) return <p className="text-slate">Building today's brief.</p>;

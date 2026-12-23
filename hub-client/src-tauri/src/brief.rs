@@ -170,6 +170,25 @@ pub fn build(conn: &Connection, hub: &dyn HubReads, approver: bool, today: &str,
         }
     }
 
+    // Her connected apps: payments to place, mail not on a job, new files, and any that failed.
+    if approver {
+        let waiting = crate::payments::waiting_count(conn)?;
+        if waiting > 0 {
+            items.push(Item { tone: "hold", title: format!("{} to put on invoices", plural(waiting, "card payment")), detail: "From Stripe or Square, with no invoice number in the description.".to_owned(), go: "ext.connect.payments" });
+        }
+        let unfiled: i64 = conn.query_row("SELECT COUNT(*) FROM ext_fab_mail WHERE invoice_id IS NULL AND direction = 'in' AND sent_at > ?1", rusqlite::params![now - 7 * DAY], |r| r.get(0)).map_err(|e| e.to_string())?;
+        if unfiled > 0 {
+            items.push(Item { tone: "hold", title: format!("{} this week not on a job", plural(unfiled, "email")), detail: "File each on its job, or leave it.".to_owned(), go: "ext.connect.mail" });
+        }
+        let files = crate::folders::new_count(conn)?;
+        if files > 0 {
+            items.push(Item { tone: "hold", title: format!("{} in your Drive folders", plural(files, "new file")), detail: "Import the spreadsheets or skip them.".to_owned(), go: "ext.connect.board" });
+        }
+        for c in crate::connect::list(conn)?.into_iter().filter(|c| c.last_run.is_some() && !c.last_ok) {
+            items.push(Item { tone: "warn", title: format!("{} is not connected", c.label), detail: c.last_result.clone(), go: "ext.connect.board" });
+        }
+    }
+
     items.sort_by_key(|item| match item.tone { "warn" => 0, "hold" => 1, _ => 2 });
     Ok(Brief { date: today, open_quotes: round(open_quotes), pos_in_motion, receivables: round(receivables), late_jobs, items })
 }
