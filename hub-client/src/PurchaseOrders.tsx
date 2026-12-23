@@ -415,7 +415,7 @@ export default function PurchaseOrders() {
     <div className="flex flex-col gap-4">
       <PageSummary
         tone={open > 0 ? "warn" : "ok"}
-        status={open > 0 ? `${open} purchase order${open === 1 ? " is" : "s are"} not received yet.` : "Every purchase order is received."}
+        status={rows.length === 0 ? "No purchase orders yet." : open > 0 ? `${open} purchase order${open === 1 ? " is" : "s are"} not received yet.` : "Every purchase order is received."}
         todo="Pick an invoice and name the vendor for each line that goes out."
         then="Receive what comes in on the Production page."
       />
