@@ -42,40 +42,40 @@ mountHub({
     { page: "ext.decoration.board", label: "Add decoration", component: AddDecoration },
   ],
   // The layout of the FAB Intel demo the owner saw: Run the business, then her price lists, then
-  // what every Hub build has. Codes are the module numbers in the agreement's Schedule A.
+  // her tools. No module numbers on screen.
   // The Hub still hides any page whose part is off or that the role may not open.
   menu: [
     {
       label: "Run the business",
       items: [
-        { id: "ext.brief.board", code: "1.6" },
-        { id: "customers", label: "Contacts and Clients", code: "1.2" },
-        { id: "ext.connect.mail", label: "Mail", code: "1.11" },
-        { id: "ext.presentations.board", code: "1.10" },
-        { id: "quotes", code: "1.3" },
-        { id: "ext.orders.board", label: "Purchase Orders", code: "1.8" },
-        { id: "invoices", label: "Invoices and Payments", code: "1.4" },
-        { id: "ext.connect.payments", label: "Card Payments", code: "1.12" },
-        { id: "ext.spend.board", label: "Expenses and Payments Owed", code: "1.12" },
-        { id: "ext.spend.rules", label: "Terms and Service Contracts", code: "1.12" },
-        { id: "ext.production.board", code: "1.13" },
-        { id: "ext.production.tracker", label: "Job Cost Tracker", code: "1.13" },
-        { id: "ext.production.shipping", label: "UPS Shipping", code: "1.13" },
+        { id: "ext.brief.board" },
+        { id: "customers", label: "Contacts and Clients" },
+        { id: "ext.connect.mail", label: "Mail" },
+        { id: "ext.presentations.board" },
+        { id: "quotes" },
+        { id: "ext.orders.board", label: "Purchase Orders" },
+        { id: "invoices", label: "Invoices and Payments" },
+        { id: "ext.connect.payments", label: "Card Payments" },
+        { id: "ext.spend.board", label: "Expenses and Payments Owed" },
+        { id: "ext.spend.rules", label: "Terms and Service Contracts" },
+        { id: "ext.production.board" },
+        { id: "ext.production.tracker", label: "Job Cost Tracker" },
+        { id: "ext.production.shipping", label: "UPS Shipping" },
       ],
     },
     {
       label: "Price lists",
       items: [
         { id: "ext.products.board" },
-        { id: "ext.decoration.board", code: "1.9" },
-        { id: "ext.orders.vendors", label: "Vendors", code: "1.8" },
+        { id: "ext.decoration.board" },
+        { id: "ext.orders.vendors", label: "Vendors" },
         { id: "ext.pricing.quote_check" },
       ],
     },
     {
-      label: "Every Hub build",
+      label: "Tools",
       items: [
-        { id: "roi", label: "ROI", code: "1.7" },
+        { id: "roi", label: "ROI" },
         { id: "dashboard" },
         { id: "desk", label: "Private Assistant" },
         { id: "wiki", label: "Knowledge Wiki" },
@@ -87,8 +87,8 @@ mountHub({
       items: [
         { id: "answers", label: "My FAB Intel" },
         { id: "users", label: "People" },
-        { id: "ext.import.board", label: "Import and OpenAI", code: "1.5" },
-        { id: "ext.connect.board", label: "Connections", code: "1.11" },
+        { id: "ext.import.board", label: "Import and OpenAI" },
+        { id: "ext.connect.board", label: "Connections" },
         { id: "documents" },
       ],
     },

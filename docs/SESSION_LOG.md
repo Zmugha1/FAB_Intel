@@ -76,3 +76,14 @@ Built together with the installer and the governance diagram once the dev test p
    (business records, knowledge, audit log) and that all three plus the install key are backed up;
    what to do when something goes wrong. Lauren's cost visibility follows her Nov 23 answer;
    confirm with MJ before install (agreement 7.2 said costs hidden).
+8. The How to use page also explains how FAB Intel covers what commonsku does: the page for each
+   commonsku feature (CRM, presentations, quotes, sales orders, POs, decoration, artwork, invoices,
+   payments, production board, job cost, commissions, shipping, vendors, mail, dashboards), and
+   what is not built yet (ESP search, PromoStandards inventory and order status, client quote page
+   with open tracking, web shops, QuickBooks) and why.
+9. Wording left from the Hub's generic screens, to make hers: Knowledge Wiki example ("how we price
+   a two-bedroom apartment") becomes a promo example; Private Assistant example ("quote PRT-3")
+   becomes one her documents can answer, and the page says it answers from Documents and the
+   Wiki, not from quotes; the footer shows "FAB Intel" and its version, not Config, DEV and Hub.
+Done 2026-12-22: module numbers removed from the menu and page headings; "Every Hub build" menu
+section renamed "Tools".
