@@ -69,3 +69,10 @@ Built together with the installer and the governance diagram once the dev test p
 6. Decided 2026-12-22: the app serves the office network from the MS-01. Lauren and MJ sign in
    from their own computers in a browser. The installer sets the address, the firewall rule and
    an https certificate for the office network, and starts the app with Windows.
+7. Approved 2026-12-22: a "How to use FAB Intel" page under Set up, for MJ and Lauren (staff see
+   their version). Sections: what it is; a job from start to finish (contacts, presentations,
+   quotes, invoices, POs, production, job cost); every day (Morning Brief, Mail, Card Payments);
+   who sees what (owner and staff table); where AI is used; her three databases and how each grows
+   (business records, knowledge, audit log) and that all three plus the install key are backed up;
+   what to do when something goes wrong. Lauren's cost visibility follows her Nov 23 answer;
+   confirm with MJ before install (agreement 7.2 said costs hidden).
