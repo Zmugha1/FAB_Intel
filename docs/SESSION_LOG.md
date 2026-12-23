@@ -62,3 +62,10 @@ Built together with the installer and the governance diagram once the dev test p
 4. Install day checks. The installer walks the 11 install steps (policy, passwords, OpenAI key,
    Titan, Gmail app passwords, Stripe restricted keys, Square, UPS, Drive folders, PO sheet and
    letterheads, job cost and vendor imports) and checks each one passed before it says done.
+5. My FAB Intel loads itself. The setup script and the installer load her answers file into the
+   app every time they build the setup (a Hub admin step, --answers <file>), so the page always
+   shows her answers and open decisions. Today the page reads the app database only, and -Fresh
+   empties it, so it shows "No answers here yet" until Load answers file is pressed.
+6. Decided 2026-12-22: the app serves the office network from the MS-01. Lauren and MJ sign in
+   from their own computers in a browser. The installer sets the address, the firewall rule and
+   an https certificate for the office network, and starts the app with Windows.
