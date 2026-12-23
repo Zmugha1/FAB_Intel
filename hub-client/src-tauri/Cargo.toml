@@ -19,6 +19,19 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rust_xlsxwriter = "0.106.0"
+# Lets a page open a link in her browser (Google Calendar). The Hub registers the plugin;
+# this names it so the window may use it.
+tauri-plugin-opener = "=2.7.3"
+# Her connected apps (connect.rs): https calls to Stripe, Square and UPS, mail over TLS.
+ureq = "2.12"
+base64 = "0.22"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
+mail-parser = "0.11"
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "hostname", "rustls-tls"] }
+
+[dev-dependencies]
+tempfile = "3"
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

@@ -1,6 +1,7 @@
 // Purchase orders. Pick an invoice, name a vendor beside each line that goes out, and FAB makes one
 // purchase order per vendor, numbered after the invoice, at cost. A vendor sees cost only.
 import { useEffect, useState } from "react";
+import { PastPos } from "./PastPos";
 import { Button, CopyOverlay, LetterheadImage, PageSummary, Select, TextInput, day, extCall, money, type DocBusiness } from "../.hub/crates/hub-app/src/kit";
 
 type PoRow = { id: number; number: string; invoiceId: number; invoiceNumber: string; vendor: string; status: string; cost: number; approvedBy?: string };
@@ -414,7 +415,7 @@ export default function PurchaseOrders() {
     <div className="flex flex-col gap-4">
       <PageSummary
         tone={open > 0 ? "warn" : "ok"}
-        status={open > 0 ? `${open} purchase order${open === 1 ? " is" : "s are"} not received yet.` : "Every purchase order is received."}
+        status={rows.length === 0 ? "No purchase orders yet." : open > 0 ? `${open} purchase order${open === 1 ? " is" : "s are"} not received yet.` : "Every purchase order is received."}
         todo="Pick an invoice and name the vendor for each line that goes out."
         then="Receive what comes in on the Production page."
       />
@@ -492,6 +493,7 @@ export default function PurchaseOrders() {
           </tbody>
         </table>
       )}
+      <PastPos />
       {overlay}
     </div>
   );

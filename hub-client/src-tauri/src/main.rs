@@ -3,11 +3,18 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod artwork;
+mod backups;
 mod brief;
+mod checks;
 mod cmd;
+mod connect;
 mod decoration;
+mod folders;
 mod hub;
 mod importer;
+mod mail;
+mod net;
+mod payments;
 mod presentations;
 mod money;
 mod orders;
@@ -20,6 +27,7 @@ mod sheet;
 mod shipping;
 mod spend;
 mod tracker;
+mod ups;
 mod vendors;
 
 use hub_app_lib::extension::{ExtCommand, ExtMigration, ExtPricing, Extension};
@@ -40,6 +48,7 @@ pub fn migrations() -> Vec<ExtMigration> {
         ExtMigration { name: "011_expenses", sql: spend::MIGRATION },
         ExtMigration { name: "012_ups_charges", sql: shipping::MIGRATION },
         ExtMigration { name: "013_owner_rules", sql: rules::MIGRATION },
+        ExtMigration { name: "014_connections", sql: connect::MIGRATION },
     ]
 }
 
@@ -55,7 +64,7 @@ macro_rules! cmd {
 fn extension() -> Extension {
     Extension {
         provider: "fab_intel",
-        parts: &[pricing::PART, products::PART, decoration::PART, presentations::PART, orders::PART, production::PART, brief::PART, importer::PART, spend::PART],
+        parts: &[pricing::PART, products::PART, decoration::PART, presentations::PART, orders::PART, production::PART, brief::PART, importer::PART, spend::PART, connect::PART],
         commands: vec![
             ExtCommand { name: "ext.pricing.check", part: pricing::PART, pages: &[pricing::PAGE], run: pricing::run_check },
             ExtCommand { name: "ext.pricing.recent", part: pricing::PART, pages: &[pricing::PAGE], run: pricing::run_recent },
@@ -91,6 +100,7 @@ fn extension() -> Extension {
             cmd!("ext.production.get", production, run_get),
             cmd!("ext.production.move", production, run_move),
             cmd!("ext.production.in_hands", production, run_in_hands),
+            cmd!("ext.production.stages_save", production, run_stages_save),
             cmd!("ext.production.receive", production, run_receive),
             cmd!("ext.production.deliver", production, run_deliver),
             cmd!("ext.production.delivery_copy", production, run_delivery_copy),
@@ -110,6 +120,7 @@ fn extension() -> Extension {
             cmd!("ext.production.tracker_export", tracker, run_export),
             cmd!("ext.production.decoration_type", tracker, run_decoration_type),
             cmd!("ext.brief.today", brief, run_today),
+            ExtCommand { name: "ext.brief.guide", part: brief::PART, pages: &[brief::GUIDE_PAGE], run: brief::run_guide },
             cmd!("ext.spend.board", spend, run_board),
             cmd!("ext.spend.expense_save", spend, run_expense_save),
             cmd!("ext.spend.receipt_read", spend, run_receipt_read),
@@ -129,6 +140,28 @@ fn extension() -> Extension {
             cmd!("ext.import.model_save", importer, run_model_save),
             cmd!("ext.import.read", importer, run_read),
             cmd!("ext.import.vendor_keep", importer, run_vendor_keep),
+            cmd!("ext.connect.board", connect, run_board),
+            cmd!("ext.connect.save", connect, run_save),
+            cmd!("ext.connect.remove", connect, run_remove),
+            cmd!("ext.connect.test", connect, run_test),
+            ExtCommand { name: "ext.connect.sync", part: connect::PART, pages: &[connect::PAGE, connect::MAIL_PAGE, connect::PAY_PAGE], run: connect::run_sync },
+            ExtCommand { name: "ext.connect.checks", part: connect::PART, pages: &[connect::PAGE], run: checks::run_checks },
+            ExtCommand { name: "ext.connect.backups", part: connect::PART, pages: &[connect::BACKUP_PAGE], run: backups::run_board },
+            ExtCommand { name: "ext.connect.backup_now", part: connect::PART, pages: &[connect::BACKUP_PAGE], run: backups::run_now },
+            ExtCommand { name: "ext.connect.backup_password", part: connect::PART, pages: &[connect::BACKUP_PAGE], run: backups::run_password },
+            ExtCommand { name: "ext.connect.files", part: connect::PART, pages: &[connect::PAGE], run: folders::run_files },
+            ExtCommand { name: "ext.connect.file_import", part: connect::PART, pages: &[connect::PAGE], run: folders::run_file_import },
+            ExtCommand { name: "ext.connect.file_skip", part: connect::PART, pages: &[connect::PAGE], run: folders::run_file_skip },
+            ExtCommand { name: "ext.connect.mail_list", part: connect::PART, pages: &[connect::MAIL_PAGE], run: mail::run_list },
+            ExtCommand { name: "ext.connect.mail_assign", part: connect::PART, pages: &[connect::MAIL_PAGE], run: mail::run_assign },
+            ExtCommand { name: "ext.connect.mail_send", part: connect::PART, pages: &[connect::MAIL_PAGE, production::PAGE], run: mail::run_send },
+            ExtCommand { name: "ext.connect.payments", part: connect::PART, pages: &[connect::PAY_PAGE], run: payments::run_board },
+            ExtCommand { name: "ext.connect.payment_record", part: connect::PART, pages: &[connect::PAY_PAGE], run: payments::run_record },
+            ExtCommand { name: "ext.connect.payment_set_aside", part: connect::PART, pages: &[connect::PAY_PAGE], run: payments::run_set_aside },
+            ExtCommand { name: "ext.production.mail", part: production::PART, pages: &[production::PAGE], run: mail::run_job },
+            ExtCommand { name: "ext.production.tracking", part: production::PART, pages: &[production::PAGE, shipping::PAGE], run: ups::run_statuses },
+            ExtCommand { name: "ext.orders.po_history", part: orders::PART, pages: &[orders::PAGE], run: folders::run_po_history },
+            ExtCommand { name: "ext.orders.po_import", part: orders::PART, pages: &[orders::PAGE], run: folders::run_po_import },
         ],
         migrations: migrations(),
         // The Hub's Quotes page prices every quote with these rules when it goes for approval.

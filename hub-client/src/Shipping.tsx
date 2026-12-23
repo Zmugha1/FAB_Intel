@@ -20,13 +20,39 @@ export type Charge = {
 };
 export type ShippingBoard = { charges: Charge[]; jobs: { id: number; number: string; title: string }[]; unmatched: number; total: number; imported?: number };
 
+export type Tracking = { tracking: string; status: string; delivered: boolean; deliveredOn: string; lastActivity: string; checkedAt: number };
+let trackingCache: Promise<Map<string, Tracking>> | null = null;
+
+/** UPS status for one tracking number, read once per screen from the last UPS sync. */
+export function TrackingStatus({ tracking }: { tracking: string }) {
+  const [status, setStatus] = useState<Tracking | undefined>();
+  useEffect(() => {
+    const key = tracking.trim().toUpperCase();
+    if (!key.startsWith("1Z")) return;
+    trackingCache ??= extCall<{ tracking: Tracking[] }>("ext.production.tracking")
+      .then((r) => new Map(r.tracking.map((t) => [t.tracking, t])))
+      .catch(() => new Map());
+    void trackingCache.then((map) => setStatus(map.get(key)));
+    return () => {
+      trackingCache = null;
+    };
+  }, [tracking]);
+  if (!status) return null;
+  return (
+    <span className={`text-sm ${status.delivered ? "text-teal" : "text-slate"}`} title={status.lastActivity}>
+      UPS: {status.status}
+      {status.deliveredOn ? ` ${status.deliveredOn}` : ""}
+    </span>
+  );
+}
+
 export function ChargeTable({ board, onAssign }: { board: ShippingBoard; onAssign: (id: number, job: number | null) => void }) {
   return (
     <div className="overflow-x-auto">
       <table className="min-w-max text-sm">
         <thead>
           <tr className="text-left text-slate">
-            {["Ship date", "Tracking number", "UPS invoice", "From", "To", "Service", "Charge", "Job"].map((name) => (
+            {["Ship date", "Tracking number", "UPS status", "UPS invoice", "From", "To", "Service", "Charge", "Job"].map((name) => (
               <th key={name} className="px-2 py-1 font-medium">
                 {name}
               </th>
@@ -38,6 +64,9 @@ export function ChargeTable({ board, onAssign }: { board: ShippingBoard; onAssig
             <tr key={charge.id} className="border-t border-slate/20">
               <td className="px-2 py-1">{charge.shipDate}</td>
               <td className="px-2 py-1">{charge.tracking}</td>
+              <td className="px-2 py-1">
+                <TrackingStatus tracking={charge.tracking} />
+              </td>
               <td className="px-2 py-1">{charge.invoiceNo}</td>
               <td className="px-2 py-1">{charge.shipFrom}</td>
               <td className="px-2 py-1">{charge.shipTo}</td>

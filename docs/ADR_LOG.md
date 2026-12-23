@@ -73,3 +73,35 @@ Layer: Product
 Context: Upgrades get confusing without a visible version.
 Consequence: Version 0.1.0 at launch.
 Never do: Ship a release without bumping the version.
+
+ADR-10
+Date: 2026-12-22
+Decision: Her apps connect with the simplest route each one allows, and no Google sign-in app.
+Email (Titan, Gmail) uses the standard mail connection with her password or a Gmail app password.
+Stripe takes only a restricted key with Charges set to Read. Square takes an access token. UPS
+uses her own developer app's Client ID and Secret for tracking. Google Drive is read from the
+folders Google Drive for desktop syncs to the computer. Google Calendar gets prefilled "Add to
+Google Calendar" links. Her PO sheet is downloaded as Excel and imported.
+Layer: Integration
+Context: A private Google app that reads mail or Drive needs Google's security review, and one
+left in testing loses its sign-in every 7 days. A Stripe secret key can move money.
+Consequence: Every password and key is a Hub secret, encrypted on her computer, typed by her at
+install. Mail and payments never go to any AI. A payment that names an invoice records itself;
+the rest wait for her click. ESP (ASI SmartLink) is parked until she decides on the fee.
+Never do: Store a password or key in a file or a repo. Accept a Stripe sk_ key. Read card numbers.
+
+ADR-11
+Date: 2026-12-23
+Decision: Backups and the backup password reset are FAB Intel's, on top of the Hub's backup
+engine. Service telemetry, the governance policy and the org chart are the Hub's, the same in
+every build. FAB declares its data routes in extensions.toml so the policy she signs names each
+one, and reports each connection's health to the Hub's telemetry page.
+Layer: Governance
+Context: Dr. Data's other clients get backups and device care from their managed IT provider. Mary
+Jane has none, so FAB runs her backups. Every client signs a policy and gets the same monthly
+service review (Hub DD-ADR-080, DD-ADR-081).
+Consequence: She resets a lost backup password on the Backups page; a fresh backup is made with
+the new one and older backups keep the old one. She signs the policy at install with her name and
+title; Lauren accepts it at her first sign-in. The monthly review is kept manual for her: Dr. Data
+opens Managed intelligence telemetry with her each month.
+Never do: Take a copy of her backups off her computer, or open one without her typing the password.

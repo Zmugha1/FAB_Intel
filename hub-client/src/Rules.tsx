@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, PageSummary, Select, TextArea, TextInput, extCall, money } from "../.hub/crates/hub-app/src/kit";
 import { localDay } from "./Production";
+import { AddToCalendar } from "./links";
 
 // Her own terms with her values (restocking fee, payment before delivery, contract notice and fee),
 // printed on every sales order, and her monthly service contracts: when each bills, and what ending
@@ -57,6 +58,15 @@ export function TermsForm({ terms, printed, onSave }: { terms: Terms; printed: s
       </div>
     </section>
   );
+}
+
+/** The next date the contract bills on, from today (YYYY-MM-DD). */
+export function nextBillDay(today: string, billDay: number): string {
+  const [year, month, day] = today.split("-").map(Number);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  if (!year || billDay < 1 || billDay > 28) return "";
+  if (billDay >= day) return `${year}-${pad(month)}-${pad(billDay)}`;
+  return month === 12 ? `${year + 1}-01-${pad(billDay)}` : `${year}-${pad(month + 1)}-${pad(billDay)}`;
 }
 
 const blank = (today: string): Contract => ({ id: null, customer: "", business: "", service: "", monthly: 0, billDay: 1, startOn: today, noticeDays: null, cancelFeePct: null, cancelRequestedOn: "", endsOn: "", notes: "" });
@@ -198,6 +208,7 @@ export function Rules() {
                         Customer cancels today
                       </button>
                     )}
+                    {!row.endsOn && <AddToCalendar title={`Bill ${row.customer}: ${row.service}`} date={nextBillDay(board.today, row.billDay)} details={`Monthly ${money(row.monthly)}`} />}
                     <button type="button" className="text-slate underline" onClick={() => setOpen(row)}>
                       Edit
                     </button>
