@@ -118,3 +118,8 @@ reads and signs it with her title, the signed copy is written beside the install
 and Lauren, Lauren reporting to her; Managed intelligence telemetry in Set up; How to use FAB Intel
 adds backups, the policy and telemetry; INSTALL.md adds the monthly review, the quarterly
 --verify-backup on her computer, and the lost password steps.
+
+## 2026-12-23 hub-client: pinned to Hub release hub-v0.20.0
+Hub main carries the whole series as R36 (0.20.0, tag hub-v0.20.0, 01db2a5). hub.lock moves from
+the branch commit to the tagged release. Rust 69, screens 43, clean install of her setup over https
+26 of 26 and 13 of 13 again.
