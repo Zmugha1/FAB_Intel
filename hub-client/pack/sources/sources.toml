@@ -1,0 +1,82 @@
+# Public news feeds for the Morning Brief desks (Hub R37f, R37i). Headlines only, read-only.
+# Check each feed opens on her machine before go-live. A feed that fails shows as a note on its desk.
+
+[[sources]]
+id = "promo_ppai"
+purpose = "Promotional products industry news (PPAI)"
+adapter = "rss"
+kind = "rss"
+connector = "public_rss"
+auto_refresh = true
+reconcile_counts = false
+stability = "documented"
+source_label.kind = "meeting"
+source_label.date = "2026-12-25"
+params = { url = "https://www.ppai.org/feed/" }
+allowed_hosts = ["www.ppai.org"]
+expected_cadence = "1d"
+stale_after = "2d"
+
+[[sources]]
+id = "promo_marketing_dive"
+purpose = "Marketing and brand news (Marketing Dive)"
+adapter = "rss"
+kind = "rss"
+connector = "public_rss"
+auto_refresh = true
+reconcile_counts = false
+stability = "documented"
+source_label.kind = "meeting"
+source_label.date = "2026-12-25"
+params = { url = "https://www.marketingdive.com/feeds/news/" }
+allowed_hosts = ["www.marketingdive.com"]
+expected_cadence = "1d"
+stale_after = "2d"
+
+[[sources]]
+id = "local_biztimes"
+purpose = "Milwaukee and Waukesha business news (BizTimes)"
+adapter = "rss"
+kind = "rss"
+connector = "public_rss"
+auto_refresh = true
+reconcile_counts = false
+stability = "documented"
+source_label.kind = "meeting"
+source_label.date = "2026-12-25"
+params = { url = "https://biztimes.com/feed/" }
+allowed_hosts = ["biztimes.com"]
+expected_cadence = "1d"
+stale_after = "2d"
+
+[[sources]]
+id = "foodbev_food_dive"
+purpose = "Food and beverage industry news (Food Dive)"
+adapter = "rss"
+kind = "rss"
+connector = "public_rss"
+auto_refresh = true
+reconcile_counts = false
+stability = "documented"
+source_label.kind = "meeting"
+source_label.date = "2026-12-25"
+params = { url = "https://www.fooddive.com/feeds/news/" }
+allowed_hosts = ["www.fooddive.com"]
+expected_cadence = "1d"
+stale_after = "2d"
+
+[[sources]]
+id = "foodbev_restaurant_dive"
+purpose = "Restaurant industry news (Restaurant Dive)"
+adapter = "rss"
+kind = "rss"
+connector = "public_rss"
+auto_refresh = true
+reconcile_counts = false
+stability = "documented"
+source_label.kind = "meeting"
+source_label.date = "2026-12-25"
+params = { url = "https://www.restaurantdive.com/feeds/news/" }
+allowed_hosts = ["www.restaurantdive.com"]
+expected_cadence = "1d"
+stale_after = "2d"

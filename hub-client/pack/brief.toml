@@ -1,0 +1,107 @@
+# The Dynamic Morning Brief for FAB Intel (Hub R37i). Sections show in this order.
+# Her own records first, then three news desks with a short note on what each headline may mean
+# and one move for strategy or growth. Hub mail and calendar stay off: her Titan and Gmail mail
+# comes in through Connections, and her dates come from the jobs, bills and quotes in FAB Intel.
+brief_time = "08:00"
+check_in_times = ["12:00", "16:00"]
+
+[[section]]
+id = "client.approvals"
+
+[[section]]
+id = "client.followups"
+
+[[section]]
+id = "client.production"
+
+[[section]]
+id = "client.money"
+
+[[section]]
+id = "client.mail"
+
+[[section]]
+id = "desk.promo"
+
+[[section]]
+id = "desk.local"
+
+[[section]]
+id = "desk.foodbev"
+
+[[section]]
+id = "client.system"
+
+[[section]]
+id = "calendar"
+enabled = false
+
+[[section]]
+id = "mail"
+enabled = false
+
+[[client_section]]
+id = "approvals"
+title = "Waiting on you"
+command = "ext.brief.sec_approvals"
+does = "Quotes and purchase orders that wait for the owner's approval."
+
+[[client_section]]
+id = "followups"
+title = "Follow up today"
+command = "ext.brief.sec_followups"
+does = "Quotes sent with no answer yet, and purchase orders to send or confirm with the vendor."
+
+[[client_section]]
+id = "production"
+title = "Production and shipping"
+command = "ext.brief.sec_production"
+does = "Late jobs, jobs due in hands in the next three days, receiving problems, and UPS packages."
+
+[[client_section]]
+id = "money"
+title = "Money"
+command = "ext.brief.sec_money"
+does = "Open invoices, monthly contracts to bill, bills due this week, and card payments to place. Owner only."
+
+[[client_section]]
+id = "mail"
+title = "Mail"
+command = "ext.brief.sec_mail"
+does = "Mail from the last day in your connected inboxes, sender and subject only. Mail on a job comes first. Owner only."
+
+[[client_section]]
+id = "system"
+title = "Backups and connections"
+command = "ext.brief.sec_system"
+does = "Backup warnings, connections that failed, and new files in your Drive folders. Owner only."
+
+# Read by every desk below. Written about the business, no customer names or figures.
+# The owner can rewrite it in her own words on her machine.
+[impact]
+context = "The business sells branded merchandise, printed and embroidered, to food and beverage businesses: restaurants, bars, breweries and food processors. It sells business to business, and its customers sell to consumers. Decoration is done through vendors and decorators the owner has qualified over years. Based in Waukesha County, serving the Milwaukee area."
+max_items = 3
+
+[[desk]]
+id = "promo"
+title = "Promotional products industry"
+sources = ["promo_ppai", "promo_marketing_dive"]
+keywords = []
+max_items = 5
+advice = true
+
+[[desk]]
+id = "local"
+title = "Milwaukee and Waukesha business"
+sources = ["local_biztimes"]
+keywords = []
+max_items = 5
+advice = true
+
+[[desk]]
+id = "foodbev"
+title = "Food and beverage"
+sources = ["foodbev_food_dive", "foodbev_restaurant_dive"]
+keywords = []
+max_items = 5
+advice = true

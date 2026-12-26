@@ -1,21 +1,48 @@
-// Morning Brief (agreement module 1.6). What needs a person today, from the records as they stand.
-// Each line opens the page where it is handled.
+// The first FAB brief board (agreement module 1.6), kept for its page id. The menu now opens the Hub's
+// Dynamic Morning Brief, whose FAB sections come from ext.brief.sec_*. Also runs the background sync.
 import { useEffect, useState } from "react";
 import { PageSummary, extCall, openPage } from "../.hub/crates/hub-app/src/kit";
 import { localDay } from "./Production";
 
 const SYNC_KEY = "fab.connect.lastSync";
 
-/** True when the last sync from this screen was over 15 minutes ago; marks now. */
+/** True when the last good sync was over 15 minutes ago. */
 export function syncDue(now = Date.now()): boolean {
   try {
-    const last = Number(window.localStorage.getItem(SYNC_KEY) ?? 0);
-    if (now - last < 15 * 60 * 1000) return false;
+    return now - Number(window.localStorage.getItem(SYNC_KEY) ?? 0) >= 15 * 60 * 1000;
+  } catch {
+    return true;
+  }
+}
+
+function markSynced(now = Date.now()): void {
+  try {
     window.localStorage.setItem(SYNC_KEY, String(now));
   } catch {
-    // No storage: sync each time the brief opens.
+    // No storage: the next check syncs again.
   }
-  return true;
+}
+
+/**
+ * Her connected apps (mail, card payments, UPS, folders) sync while FAB Intel is open, at most every
+ * 15 minutes, so the Morning Brief reads fresh records. Staff cannot sync: their call is refused
+ * quietly and nothing is marked.
+ */
+export function startBackgroundSync(call: (name: string) => Promise<unknown> = (name) => extCall(name), every = 5 * 60 * 1000): () => void {
+  let running = false;
+  const tick = () => {
+    if (running || !syncDue()) return;
+    running = true;
+    call("ext.connect.sync")
+      .then(() => markSynced())
+      .catch(() => undefined)
+      .finally(() => {
+        running = false;
+      });
+  };
+  tick();
+  const timer = window.setInterval(tick, every);
+  return () => window.clearInterval(timer);
 }
 
 export type BriefItem = { tone: "warn" | "hold" | "ok"; title: string; detail: string; go: string };
@@ -80,13 +107,6 @@ export function Brief() {
         .then(setBrief)
         .catch((reason) => setError(String(reason)));
     void load();
-    // Her connected apps sync when she opens the brief, at most every 15 minutes. Staff cannot
-    // sync, so their call is refused quietly.
-    if (syncDue()) {
-      extCall("ext.connect.sync")
-        .then(load)
-        .catch(() => undefined);
-    }
   }, []);
   if (error) return <PageSummary tone="warn" status="The brief could not be built." todo={error} />;
   if (!brief) return <p className="text-slate">Building today's brief.</p>;

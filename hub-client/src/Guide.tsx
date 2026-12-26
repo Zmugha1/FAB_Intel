@@ -109,7 +109,7 @@ export function GuideView({ owner }: { owner: boolean }) {
       <Section title="3. Every day">
         <ul className="list-disc pl-5">
           <li>
-            Open the <Go id="ext.brief.board">Morning Brief</Go> first. It lists what waits on you{owner ? " and syncs your email, payments and UPS" : ""}.
+            Open the <Go id="morning">Morning Brief</Go> first. It lists what waits on you, what is due in hands, and news from your industry with a short note on what it may mean{owner ? ". Your email, payments and UPS sync while FAB Intel is open" : ""}.
           </li>
           {owner && (
             <>
