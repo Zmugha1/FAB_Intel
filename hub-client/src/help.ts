@@ -3,6 +3,24 @@
 import type { PageHelp } from "../.hub/crates/hub-app/src/extensions";
 
 export const HELP: Record<string, PageHelp> = {
+  morning: {
+    what: "Your day in sections: approvals, follow-ups, production and shipping, then news for promotional products, Milwaukee and Waukesha business, and food and beverage.",
+    first: "Start at the top. Lines marked Needs you come first in each section. Open goes to the record.",
+    steps: [
+      "Act on Waiting on you, then Follow up today.",
+      "Check Production and shipping for anything due in hands soon.",
+      "Read the news desks. Each headline has a short note on what it may mean and one move to try. A local model writes it.",
+    ],
+    buttons: [
+      ["Open", "Goes to the quote, order, job or mail the line came from."],
+      ["Read now", "Builds the brief again from the records and the news feeds."],
+    ],
+    owner: [
+      "Money, Mail, and Backups and connections show only to you.",
+      "Mail lists sender and subject from the last day. Mail on a job is marked Needs action.",
+      "The brief builds itself at 8:00, then checks in at 12:00 and 16:00. Your apps sync while FAB Intel is open, at most every 15 minutes.",
+    ],
+  },
   "ext.brief.board": {
     what: "Today's work in one list: what waits on you, what is late, and what is due.",
     first: "Read the top line. Open any line to go straight to it.",

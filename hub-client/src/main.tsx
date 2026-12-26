@@ -7,7 +7,7 @@ import { AddDecoration, DecorationPage } from "./Decoration";
 import { Presentations } from "./Presentations";
 import PurchaseOrders from "./PurchaseOrders";
 import { Production } from "./Production";
-import { Brief } from "./Brief";
+import { Brief, startBackgroundSync } from "./Brief";
 import { Tracker } from "./Tracker";
 import { Import } from "./Import";
 import { Vendors } from "./Vendors";
@@ -54,7 +54,7 @@ mountHub({
     {
       label: "Run the business",
       items: [
-        { id: "ext.brief.board" },
+        { id: "morning", label: "Morning Brief" },
         { id: "customers", label: "Contacts and Clients" },
         { id: "ext.connect.mail", label: "Mail" },
         { id: "ext.presentations.board" },
@@ -116,10 +116,13 @@ mountHub({
       eyebrow: "#B8561A",
     },
     menuOnly: true,
-    start: "ext.brief.board",
+    start: "morning",
     policySignedAtInstall: true,
     support: "Dr. Data",
     product: { name: "FAB Intel", version: pkg.version },
     help: HELP,
   },
 });
+
+// Her connected apps sync while the app is open, so the Morning Brief reads fresh records.
+startBackgroundSync();

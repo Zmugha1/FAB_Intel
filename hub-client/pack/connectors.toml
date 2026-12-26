@@ -1,0 +1,12 @@
+# Read-only connector for the public news feeds in sources/sources.toml.
+[[connector]]
+name = "public_rss"
+kind = "https"
+data_class = "public"
+approved_scopes = ["read"]
+approved_by = "owner"
+approved_on = "2026-12-25"
+expected_cadence = "1d"
+stale_after = "2d"
+source_label.kind = "meeting"
+source_label.date = "2026-12-25"

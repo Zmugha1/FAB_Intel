@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { BriefList, type BriefView } from "./Brief";
+import { BriefList, startBackgroundSync, syncDue, type BriefView } from "./Brief";
 
 afterEach(cleanup);
 
@@ -24,5 +24,26 @@ describe("Morning Brief", () => {
     expect(screen.getByText("$4,785.00")).toBeTruthy();
     fireEvent.click(screen.getByText("Confirm INV-0001-PO1 with SYNTHETIC Vendor"));
     expect(onOpen).toHaveBeenCalledWith("ext.orders.board");
+  });
+});
+
+describe("Background sync", () => {
+  it("syncs at most every 15 minutes and retries when a call is refused", async () => {
+    window.localStorage.clear();
+    const refused = vi.fn(() => Promise.reject(new Error("not allowed")));
+    const stopRefused = startBackgroundSync(refused, 60_000);
+    await Promise.resolve();
+    stopRefused();
+    expect(refused).toHaveBeenCalledWith("ext.connect.sync");
+    expect(syncDue()).toBe(true);
+    const ok = vi.fn(() => Promise.resolve({}));
+    const stop = startBackgroundSync(ok, 60_000);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    stop();
+    expect(ok).toHaveBeenCalledTimes(1);
+    expect(syncDue()).toBe(false);
+    const again = vi.fn(() => Promise.resolve({}));
+    startBackgroundSync(again, 60_000)();
+    expect(again).not.toHaveBeenCalled();
   });
 });
